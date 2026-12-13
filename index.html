@@ -208,21 +208,20 @@
       }
     }
 
-    /* Notifikasi inline (tanpa position: fixed agar tidak bentrok dengan keyboard / iframe GAS) */
     /* Banner notifikasi melayang di atas layar (aman di GitHub Pages, selalu terlihat saat scroll) */
- #appBanner.inline-banner {
-   position: fixed;
-   top: 12px;
-   left: 12px;
-   right: 12px;
-   max-width: 480px;
-   margin: 0 auto;
-   z-index: 1080;
-   border-radius: 12px;
-   padding: 0.75rem 1rem;
-   font-size: 0.86rem;
-   box-shadow: 0 8px 24px rgba(15, 23, 42, 0.18);
- }
+    #appBanner.inline-banner {
+      position: fixed !important;
+      top: 12px;
+      left: 12px;
+      right: 12px;
+      max-width: 480px;
+      margin: 0 auto;
+      z-index: 1080;
+      border-radius: 12px;
+      padding: 0.75rem 1rem;
+      font-size: 0.86rem;
+      box-shadow: 0 8px 24px rgba(15, 23, 42, 0.18);
+    }
     .timer-mini {
       font-size: 0.8rem;
       font-weight: 700;
@@ -259,7 +258,7 @@
 <body class="p-2 p-md-4">
 
   <div class="container px-1 px-md-3" id="main-container" style="max-width: 560px;">
-    <!-- Banner Notifikasi Inline (non-fixed, aman di HP) -->
+    <!-- Banner Notifikasi Melayang di Atas Layar -->
     <div id="appBanner" class="inline-banner alert alert-warning d-none d-flex justify-content-between align-items-start gap-2" role="alert">
       <div class="pre-line">
         <strong id="appBannerTitle"></strong>
@@ -600,7 +599,7 @@
     // Ganti teks di bawah ini dengan URL Web App (/exec) dari Google Apps Script
     // Contoh: "https://script.google.com/macros/s/AKfycbxxxx/exec"
     // =========================================================================
-    const GAS_API_URL = "https://script.google.com/macros/s/AKfycbwmhuNvj3nbz_9ATQy3kMUGytXqrwVZ-_f1X3UZuCtAOyRb6CZv6hutQNR45kwtqqfqFw/exec";
+    const GAS_API_URL = "https://script.google.com/macros/library/d/1Seq2bG5VFeiV04CiZPThDjupYgIwllFaHPkWeEtg3rfPmWUbFQbXsHNz/9";
     const INFO_CACHE_KEY = "ujian_info_cache_v6";
 
     function isApiConfigured() {
@@ -675,7 +674,8 @@
     let pendingAway = null;        // { startedAt, alasan, source, committed }
     let antiCheatInit = false, editorBound = false;
 
-    let submitKode = 'MANUAL', submitAttempt = 0;
+    let submitKode = 'MANUAL', submitAttempt = 0, submitDelayTimer = null;
+    const MAX_SUBMIT_RETRY = 10;
     let adminData = [];
     let adminSesiList = [];
     let adminPaketInfo = { totalBank: 0, semuaCount: 0, kodeList: [], options: [] };
@@ -1314,16 +1314,15 @@
 
       if (sisa <= 0 && !isSubmitting) {
         clearInterval(timerInterval);
-        showCustomAlert("Waktu ujian telah habis.\nJawaban Anda dikirim otomatis.");
         executeSubmit('WAKTU_HABIS');
       }
     }
 
-    // ================== SIMPAN OTOMATIS (45 - 60 detik + random jitter) ==================
+    // ================== SIMPAN OTOMATIS (75 - 120 detik + random jitter untuk 50+ user) ==================
     function scheduleAutosave() {
       clearTimeout(autosaveTimer);
       if (isSubmitting || !quizActive) return;
-      const delay = 45000 + Math.floor(Math.random() * 15000);
+      const delay = 75000 + Math.floor(Math.random() * 45000);
       autosaveTimer = setTimeout(function () {
         if (dirty && !saving && !isSubmitting) {
           doSaveDraft();
@@ -1506,7 +1505,7 @@
       }
     }
 
-    // ================== KIRIM JAWABAN ==================
+    // ================== KIRIM JAWABAN (Anti-Thundering-Herd + 10x Retry Bertahap) ==================
     function executeSubmit(kode) {
       if (isSubmitting) return;
       isSubmitting = true;
@@ -1518,28 +1517,44 @@
       clearTimeout(blurGraceTimer);
       clearTimeout(hiddenGraceTimer);
       clearTimeout(counterTimer);
+      clearTimeout(submitDelayTimer);
       pendingAway = null;
       saveLocalStateNow();
       $("section-quiz").classList.add("d-none");
       $("main-container").style.maxWidth = "640px";
-      kirimJawaban();
+
+      if (kode === "WAKTU_HABIS") {
+        // Jeda acak 0 - 18 detik agar 50+ mahasiswa yang waktunya habis serentak tidak menabrak limit GAS bersamaan
+        const jedaAwal = Math.floor(Math.random() * 18000);
+        tampilkanProses(
+          "Waktu ujian telah habis. Jawaban Anda sedang masuk antrean pengiriman otomatis...",
+          "JANGAN tutup atau muat ulang halaman ini sampai tanda centang hijau muncul."
+        );
+        submitDelayTimer = setTimeout(kirimJawaban, jedaAwal);
+      } else {
+        kirimJawaban();
+      }
     }
 
-    function tampilkanProses(teks) {
+    function tampilkanProses(teks, catatan) {
       $("section-result").classList.remove("d-none");
-      $("result-title").innerText = "Mengirim Jawaban";
+      $("result-title").innerText = submitKode === "WAKTU_HABIS" ? "Waktu Habis - Mengirim Jawaban" : "Mengirim Jawaban";
       $("result-icon").className = "";
       $("result-icon").innerHTML = "<span class='spinner-border text-primary' role='status'></span>";
       $("result-msg").innerText = teks;
-      $("result-note").innerText = "";
+      $("result-note").innerText = catatan || "Mohon tunggu, jangan tutup atau muat ulang halaman ini.";
       $("result-retry").classList.add("d-none");
       $("result-details").classList.add("d-none");
       $("result-logout-wrap").classList.add("d-none");
     }
 
     function kirimJawaban() {
+      clearTimeout(submitDelayTimer);
       submitAttempt++;
-      tampilkanProses("Sedang mengirim jawaban Anda..." + (submitAttempt > 1 ? " (percobaan " + submitAttempt + ")" : ""));
+      tampilkanProses(
+        "Sedang mengirim jawaban Anda..." + (submitAttempt > 1 ? " (percobaan " + submitAttempt + "/" + MAX_SUBMIT_RETRY + ")" : ""),
+        "Mohon tunggu, jangan tutup atau muat ulang halaman ini."
+      );
       apiCall("submitEssay", [currentUser.nim, currentUser.token, answers, submitKode], function (res) {
         if (res && res.success) {
           clearLocalState();
@@ -1555,10 +1570,14 @@
     }
 
     function gagalKirim(pesan, boleh) {
-      if (boleh && submitAttempt < 5) {
-        const jeda = 2000 + Math.random() * 4000;
-        $("result-msg").innerText = "Server sedang sibuk atau koneksi terganggu. Mencoba lagi otomatis...";
-        setTimeout(kirimJawaban, jeda);
+      if (boleh && submitAttempt < MAX_SUBMIT_RETRY) {
+        // Backoff bertahap 4 - 14 detik dengan jitter acak agar antrean 50+ mahasiswa terurai mulus
+        const jeda = Math.min(3000 + submitAttempt * 1000, 10000) + Math.floor(Math.random() * 4000);
+        tampilkanProses(
+          "Server sedang ramai (antrean kirim). Mencoba lagi otomatis (percobaan " + submitAttempt + "/" + MAX_SUBMIT_RETRY + ")...",
+          "Jawaban tetap aman di perangkat. JANGAN tutup atau muat ulang halaman ini."
+        );
+        submitDelayTimer = setTimeout(kirimJawaban, jeda);
         return;
       }
       $("result-title").innerText = "Pengiriman Belum Berhasil";
