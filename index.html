@@ -1,0 +1,2214 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Ujian Essay Online</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+  <style>
+    :root {
+      --app-bg: #f1f5f9;
+      --surface: #ffffff;
+      --border-soft: #e2e8f0;
+      --question-bg: #f8fafc;
+    }
+    body {
+      background-color: var(--app-bg);
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      color: #0f172a;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .card {
+      border-radius: 14px;
+      box-shadow: 0 2px 12px rgba(15, 23, 42, 0.06);
+      border: 1px solid rgba(226, 232, 240, 0.9);
+    }
+    .quiz-card {
+      display: block !important;
+      overflow: visible !important;
+    }
+    .btn { min-height: 40px; }
+    .btn-sm { min-height: 34px; }
+    .form-control { font-size: 16px; } /* mencegah auto-zoom di iOS Safari */
+    .form-control-sm, .form-select-sm { font-size: 0.875rem; }
+
+    /* Login & Info Pills */
+    .info-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: #eff6ff;
+      color: #1e40af;
+      font-size: 0.82rem;
+      font-weight: 600;
+    }
+    .rules-box summary {
+      cursor: pointer;
+      user-select: none;
+      list-style: none;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-weight: 600;
+      font-size: 0.9rem;
+      color: #334155;
+    }
+    .rules-box summary::-webkit-details-marker { display: none; }
+    .rules-box summary::after {
+      content: "▾";
+      font-size: 0.95rem;
+      transition: transform 0.2s;
+    }
+    .rules-box[open] summary::after { transform: rotate(180deg); }
+
+    /* Header Ujian (normal flow / non-sticky agar 100% bebas freeze di iframe GAS HP) */
+    .quiz-header-bar {
+      background: #ffffff;
+      border-bottom: 1px solid var(--border-soft);
+      border-radius: 14px 14px 0 0;
+      padding: 0.75rem 1rem;
+    }
+    @media (min-width: 768px) {
+      .quiz-header-bar { padding: 0.85rem 1.4rem; }
+    }
+    .timer-badge {
+      font-size: 1.05rem;
+      font-weight: 700;
+      min-width: 84px;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: 0.02em;
+    }
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+    @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.25; } }
+    .blink-warning {
+      animation: blink 1s linear infinite;
+      background-color: #ffc107 !important;
+      color: #000 !important;
+      border: 2px solid #dc3545;
+    }
+
+    /* Status Simpan Dot */
+    .save-dot {
+      display: inline-block;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      margin-right: 5px;
+      vertical-align: middle;
+    }
+
+    /* Navigasi Soal: Wrap rapi (tanpa nested scroll container di dalam iframe HP) */
+    .nav-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      padding: 2px 0 4px 0;
+    }
+    .nav-btn {
+      flex: 0 0 auto;
+      min-width: 42px;
+      height: 42px;
+      padding: 0 8px;
+      font-weight: 600;
+      font-size: 0.92rem;
+      border-radius: 10px;
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .nav-btn.btn-flag-dot::after {
+      content: "";
+      position: absolute;
+      top: 4px;
+      right: 4px;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background-color: #ffc107;
+      border: 1.5px solid #fff;
+    }
+    .legend-dot {
+      display: inline-block;
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      margin-right: 3px;
+      vertical-align: middle;
+    }
+
+    /* Kotak Soal & Textarea Jawaban */
+    .question-box {
+      background: var(--question-bg);
+      border: 1px solid var(--border-soft);
+      border-radius: 12px;
+      padding: 0.95rem 1.05rem;
+    }
+    .question-body {
+      font-size: 1.02rem;
+      font-weight: 500;
+      line-height: 1.65;
+      color: #0f172a;
+      margin-bottom: 0;
+    }
+    @media (min-width: 768px) {
+      .question-body { font-size: 1.08rem; }
+    }
+    #answer-input {
+      height: 220px;
+      min-height: 180px;
+      resize: vertical;
+      line-height: 1.6;
+      border-radius: 12px;
+      padding: 0.8rem 0.9rem;
+    }
+    @media (min-width: 992px) {
+      #answer-input { height: 360px; min-height: 320px; }
+    }
+
+    /* Bottom Action Bar (normal flow / non-sticky agar aman saat keyboard HP buka-tutup di iframe GAS) */
+    .quiz-bottom-bar {
+      background: #ffffff;
+      border-top: 1px solid var(--border-soft);
+      border-radius: 0 0 14px 14px;
+      padding: 0.75rem 1rem;
+    }
+    @media (min-width: 768px) {
+      .quiz-bottom-bar { padding: 0.85rem 1.4rem; }
+    }
+    .quiz-bottom-bar .btn {
+      min-height: 44px;
+      font-weight: 600;
+      border-radius: 10px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      touch-action: manipulation;
+    }
+    .quiz-bottom-bar .btn-nav-step {
+      min-width: 60px;
+      padding-left: 0.9rem;
+      padding-right: 0.9rem;
+    }
+    .quiz-bottom-bar .btn-nav-step svg {
+      width: 20px;
+      height: 20px;
+      flex-shrink: 0;
+      pointer-events: none;
+    }
+    .quiz-bottom-bar .btn-nav-step span {
+      pointer-events: none;
+    }
+    @media (min-width: 576px) {
+      .quiz-bottom-bar .btn-nav-step {
+        min-width: 148px;
+      }
+    }
+
+    /* Notifikasi inline (tanpa position: fixed agar tidak bentrok dengan keyboard / iframe GAS) */
+    .inline-banner {
+      border-radius: 10px;
+      padding: 0.65rem 0.9rem;
+      font-size: 0.86rem;
+      margin-bottom: 0.75rem;
+    }
+    .timer-mini {
+      font-size: 0.8rem;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: #fee2e2;
+      color: #b91c1c;
+    }
+    .timer-mini.warn {
+      background: #fef3c7;
+      color: #92400e;
+      border: 1px solid #f59e0b;
+    }
+
+    .pre-line { white-space: pre-line; }
+    .pre-wrap { white-space: pre-wrap; word-break: break-word; }
+    .answer-view { white-space: pre-wrap; word-break: break-word; max-height: 320px; overflow-y: auto; }
+    .pin-input {
+      text-transform: uppercase;
+      letter-spacing: 0.2em;
+      font-weight: 700;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+    .sesi-pin {
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      min-width: 92px;
+    }
+    #question-text { user-select: none; -webkit-user-select: none; }
+  </style>
+</head>
+<body class="p-2 p-md-4">
+
+  <div class="container px-1 px-md-3" id="main-container" style="max-width: 560px;">
+    <!-- Banner Notifikasi Inline (non-fixed, aman di HP) -->
+    <div id="appBanner" class="inline-banner alert alert-warning d-none d-flex justify-content-between align-items-start gap-2" role="alert">
+      <div class="pre-line">
+        <strong id="appBannerTitle"></strong>
+        <div id="appBannerBody" class="mt-1"></div>
+      </div>
+      <button type="button" class="btn-close flex-shrink-0" aria-label="Tutup" onclick="hideBanner()"></button>
+    </div>
+
+    <!-- LOGIN (Mobile-First: Form di atas, Ketentuan ringkas & collapsible di bawah) -->
+    <div id="section-login" class="card p-3 p-md-4">
+      <div class="text-center mb-3">
+        <h4 class="fw-bold mb-1" id="info-judul">Memuat...</h4>
+        <div class="text-muted small mb-2" id="info-matkul"></div>
+        <div class="d-flex flex-wrap justify-content-center gap-2" id="info-pills"></div>
+      </div>
+
+      <div id="login-alert" class="alert alert-danger py-2 small d-none"></div>
+
+      <div class="mb-2">
+        <label for="input-username" class="form-label small fw-semibold mb-1">NIM</label>
+        <input type="text" id="input-username" class="form-control" placeholder="Masukkan NIM" autocomplete="username" inputmode="text">
+      </div>
+      <div class="mb-3">
+        <label for="input-password" class="form-label small fw-semibold mb-1">Kata Kunci</label>
+        <div class="input-group">
+          <input type="password" id="input-password" class="form-control" placeholder="Default: NIM" autocomplete="current-password">
+          <button class="btn btn-outline-secondary" type="button" id="btn-toggle-pass" title="Tampilkan / Sembunyikan Password">Lihat</button>
+        </div>
+      </div>
+      <button onclick="handleLogin()" id="btn-login" class="btn btn-primary w-100 py-2 fw-semibold mb-3">Masuk</button>
+
+      <details class="rules-box border rounded-3 p-2 p-md-3 bg-light" id="info-rules-details">
+        <summary>Ketentuan &amp; Tips Ujian (HP / Tablet / Laptop)</summary>
+        <ul id="info-list" class="small text-secondary mt-2 mb-0 ps-3"></ul>
+      </details>
+    </div>
+
+    <!-- GANTI PASSWORD (hanya tampil jika masih password default NIM & belum mulai) -->
+    <div id="section-change-pass" class="card p-3 p-md-4 d-none">
+      <h5 class="fw-bold mb-1">Ganti Password Pertama Kali</h5>
+      <p class="text-muted small mb-3">Demi keamanan, Anda disarankan memperbarui password default NIM sebelum memulai ujian.</p>
+      <div class="mb-2"><input type="password" id="old-pass" class="form-control" placeholder="Password Saat Ini (NIM)"></div>
+      <div class="mb-3"><input type="password" id="new-pass" class="form-control" placeholder="Password Baru (minimal 4 karakter)"></div>
+      <div class="d-grid gap-2">
+        <button onclick="handleChangePass()" id="btn-save-pass" class="btn btn-warning fw-semibold">Simpan Password Baru &amp; Lanjut</button>
+        <button onclick="proceedAfterPassword()" id="btn-skip-pass" class="btn btn-link text-secondary">Lewati &amp; Lanjut</button>
+      </div>
+    </div>
+
+    <!-- PIN SESI (opsional, hanya muncul jika kelas mensyaratkan PIN & mahasiswa belum mulai) -->
+    <div id="section-pin" class="card p-3 p-md-4 d-none">
+      <h5 class="fw-bold mb-1">Masukkan PIN Sesi Ujian</h5>
+      <p class="text-muted small mb-3" id="pin-user-info"></p>
+      <div id="pin-alert" class="alert alert-danger py-2 small d-none"></div>
+      <div class="mb-3">
+        <input type="text" id="input-pin" class="form-control form-control-lg text-center pin-input" placeholder="PIN SESI" maxlength="20" autocomplete="off">
+        <div class="form-text text-center">Minta PIN sesi dari dosen/pengawas di ruangan. PIN hanya diminta sekali saat memulai ujian.</div>
+      </div>
+      <div class="d-grid gap-2">
+        <button onclick="handleSubmitPin()" id="btn-submit-pin" class="btn btn-primary py-2 fw-semibold">Verifikasi PIN &amp; Mulai Ujian</button>
+        <button onclick="handleLogout()" class="btn btn-link text-secondary btn-sm">Batal &amp; Kembali ke Login</button>
+      </div>
+    </div>
+
+    <!-- UJIAN (Mobile-First 1 Kolom di HP, 2 Kolom di Tablet Landscape / Laptop) -->
+    <div id="section-quiz" class="d-none">
+      <div class="card quiz-card p-0">
+        <!-- Header Ujian Ringkas (Non-Sticky) -->
+        <div class="quiz-header-bar">
+          <div class="d-flex justify-content-between align-items-center gap-2">
+            <div class="text-truncate">
+              <div id="mhs-name" class="fw-bold text-truncate" style="font-size: 0.98rem;"></div>
+              <div id="mhs-nim" class="text-muted text-truncate" style="font-size: 0.78rem;"></div>
+            </div>
+            <div class="d-flex align-items-center gap-1 gap-md-2 flex-shrink-0">
+              <span class="badge bg-warning text-dark d-none" id="violation-badge" title="Jumlah pelanggaran tercatat"></span>
+              <span class="badge bg-danger timer-badge py-2 px-2 px-md-3" id="timer-display">--:--</span>
+            </div>
+          </div>
+          <div class="d-flex justify-content-between align-items-center mt-1 pt-1 border-top" style="font-size: 0.78rem;">
+            <span id="progress-text" class="text-muted fw-medium"></span>
+            <span id="save-status" class="text-muted text-truncate ms-2"></span>
+          </div>
+        </div>
+
+        <!-- Body Ujian -->
+        <div class="p-3 p-md-4">
+          <div id="time-warning" class="alert alert-warning py-2 small d-none mb-3"></div>
+
+          <div class="row g-3 g-lg-4 align-items-start">
+            <!-- Panel Kiri: Navigasi + Soal -->
+            <div class="col-12 col-lg-5">
+              <div class="d-flex justify-content-between align-items-center mb-1">
+                <span class="small fw-semibold text-secondary">Nomor Soal</span>
+                <span class="text-muted" style="font-size: 0.74rem;">
+                  <span class="legend-dot bg-success"></span>Isi
+                  <span class="legend-dot bg-warning ms-2"></span>Ragu
+                  <span class="legend-dot border bg-white ms-2"></span>Kosong
+                </span>
+              </div>
+              <div id="nav-container" class="nav-strip mb-3"></div>
+
+              <div class="question-box">
+                <div class="d-flex justify-content-between align-items-center gap-2 mb-2">
+                  <span class="small fw-bold text-primary" id="question-number"></span>
+                  <div class="d-flex align-items-center gap-1">
+                    <span class="badge bg-secondary" id="question-bobot"></span>
+                    <button type="button" class="btn btn-sm btn-outline-warning py-0 px-2" id="btn-flag" style="min-height: 28px; font-size: 0.78rem;">Ragu-ragu</button>
+                  </div>
+                </div>
+                <p class="question-body pre-wrap" id="question-text"></p>
+              </div>
+            </div>
+
+            <!-- Panel Kanan: Area Jawaban -->
+            <div class="col-12 col-lg-7">
+              <div class="d-flex justify-content-between align-items-center flex-wrap gap-1 mb-1">
+                <div class="d-flex align-items-center gap-2">
+                  <label for="answer-input" class="small fw-semibold text-secondary mb-0">Jawaban Anda</label>
+                  <span id="timer-mini" class="timer-mini" title="Sisa waktu">--:--</span>
+                </div>
+                <span id="char-counter" class="small text-muted tabular-nums"></span>
+              </div>
+              <textarea id="answer-input" class="form-control" rows="8" placeholder="Tulis jawaban Anda di sini..." spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="sentences"></textarea>
+              <div class="mt-1" style="min-height: 18px;">
+                <span id="paste-hint" class="small text-danger"></span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Bar Navigasi Soal & Kirim (dipisah agar tidak tersentuh tak sengaja saat tutup keyboard) -->
+        <div class="quiz-bottom-bar">
+          <div class="d-flex justify-content-between align-items-center gap-2">
+            <button type="button" class="btn btn-outline-secondary btn-nav-step" id="btn-prev" aria-label="Soal Sebelumnya" title="Soal Sebelumnya">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"></polyline></svg>
+              <span class="d-none d-sm-inline">Sebelumnya</span>
+            </button>
+            <span class="small text-muted fw-semibold tabular-nums" id="nav-step-label"></span>
+            <button type="button" class="btn btn-primary btn-nav-step" id="btn-next" aria-label="Soal Berikutnya" title="Soal Berikutnya">
+              <span class="d-none d-sm-inline">Berikutnya</span>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"></polyline></svg>
+            </button>
+          </div>
+          <div class="mt-3 pt-2 border-top">
+            <button type="button" class="btn btn-outline-success w-100" id="btn-submit">Kirim Jawaban</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- HASIL -->
+    <div id="section-result" class="card p-4 d-none text-center">
+      <h4 class="fw-bold" id="result-title">Jawaban Terkirim</h4>
+      <div class="my-3">
+        <div id="result-icon" class="display-1 text-success">&#10003;</div>
+        <p class="text-muted mt-2 mb-2 pre-line" id="result-msg"></p>
+        <p class="small text-danger pre-line" id="result-note"></p>
+        <div id="result-retry" class="d-none mb-3">
+          <button class="btn btn-warning" onclick="retryManual()">Coba Kirim Ulang</button>
+        </div>
+        <div id="result-details" class="p-3 border rounded bg-light text-start d-none"></div>
+      </div>
+      <p class="text-secondary small mb-3">Terima kasih telah mengikuti ujian secara jujur.</p>
+      <div id="result-logout-wrap">
+        <button class="btn btn-outline-secondary btn-sm" onclick="handleLogout()">Kembali ke Halaman Login</button>
+      </div>
+    </div>
+
+    <!-- ADMIN -->
+    <div id="section-admin" class="card p-3 p-md-4 d-none">
+      <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+        <h4 class="m-0 fw-bold">Dashboard Admin</h4>
+        <div>
+          <button class="btn btn-outline-primary btn-sm me-2" id="btn-admin-reload" onclick="loadAdminDashboard()">Muat Ulang</button>
+          <button class="btn btn-outline-danger btn-sm" onclick="handleLogout()">Logout</button>
+        </div>
+      </div>
+
+      <!-- Panel Info & Aksi Global -->
+      <div class="alert alert-info mb-3">
+        <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+          <div>
+            <strong>Status Global: </strong> <span id="admin-quiz-status" class="fw-bold"></span>
+            <div class="small mt-1" id="admin-config"></div>
+          </div>
+        </div>
+        <div class="mt-2">
+          <button class="btn btn-sm btn-success me-2 mb-1" id="btn-open-all" onclick="setSemuaSesi('YA')">Buka Semua Kelas</button>
+          <button class="btn btn-sm btn-danger me-2 mb-1" id="btn-close-all" onclick="setSemuaSesi('TIDAK')">Tutup Semua Kelas</button>
+          <button class="btn btn-sm btn-warning me-2 mb-1" id="btn-hitung" onclick="hitungNilai()">Hitung Nilai Akhir</button>
+          <button class="btn btn-sm btn-primary me-2 mb-1" id="btn-report" onclick="buatLaporan()">Buat Laporan Evaluasi</button>
+          <button class="btn btn-sm btn-outline-secondary mb-1 d-none" id="btn-export" onclick="unduhLaporan()">Unduh PDF &amp; DOCX</button>
+        </div>
+        <div id="download-links" class="mt-3 d-none p-3 bg-light border rounded"></div>
+      </div>
+
+      <!-- Panel Kontrol Sesi, Paket Soal & PIN per Kelas -->
+      <div class="border rounded p-3 mb-3 bg-light" id="admin-sesi-panel">
+        <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2">
+          <div>
+            <h6 class="m-0 fw-bold">Kontrol Sesi, Paket Soal &amp; PIN per Kelas</h6>
+            <small class="text-muted" id="admin-paket-summary"></small>
+          </div>
+          <small class="text-muted">Kosongkan PIN jika tidak diperlukan (opsional).</small>
+        </div>
+        <div class="table-responsive">
+          <table class="table table-sm table-bordered bg-white align-middle mb-0">
+            <thead class="table-secondary">
+              <tr>
+                <th>Kelas</th>
+                <th>Peserta</th>
+                <th>Status Sesi</th>
+                <th style="min-width:190px">Paket Soal</th>
+                <th style="min-width:220px">PIN Sesi (Opsional)</th>
+                <th>Aksi</th>
+              </tr>
+            </thead>
+            <tbody id="admin-sesi-body"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="row g-2 mb-3" id="admin-summary"></div>
+
+      <!-- Bar Filter Admin (Kelas, Status, Pencarian) -->
+      <div class="d-flex justify-content-between align-items-center mt-3 flex-wrap gap-2">
+        <div>
+          <h5 class="m-0">Rekap Mahasiswa</h5>
+          <small class="text-muted" id="admin-count-info"></small>
+        </div>
+        <div class="d-flex flex-wrap gap-2 align-items-center">
+          <select id="admin-filter-kelas" class="form-select form-select-sm w-auto">
+            <option value="">Semua Kelas</option>
+          </select>
+          <select id="admin-filter-status" class="form-select form-select-sm w-auto">
+            <option value="">Semua Status</option>
+            <option value="Mengerjakan">Sedang Mengerjakan</option>
+            <option value="Selesai">Selesai</option>
+            <option value="Belum">Belum Mulai</option>
+            <option value="BELUM_DINILAI">Selesai (Belum Dinilai)</option>
+            <option value="MELANGGAR">Ada Pelanggaran</option>
+          </select>
+          <input type="text" id="admin-filter" class="form-control form-control-sm w-auto" placeholder="Cari NIM / nama...">
+        </div>
+      </div>
+
+      <div class="table-responsive">
+        <table class="table table-bordered table-striped table-sm mt-2 align-middle">
+          <thead class="table-dark">
+            <tr>
+              <th>NIM</th>
+              <th>Nama</th>
+              <th>Kelas</th>
+              <th>Status</th>
+              <th>Pelanggaran</th>
+              <th>Dinilai</th>
+              <th>Nilai</th>
+              <th style="min-width:255px">Aksi</th>
+            </tr>
+          </thead>
+          <tbody id="admin-table-body"></tbody>
+        </table>
+      </div>
+      <p class="small text-muted">Paket soal diatur lewat kolom E (<em>Paket</em>) pada sheet <em>Soal</em>. Jika mengubah sheet secara manual saat ujian berjalan, jalankan <em>Menu Ujian &rarr; Bersihkan Cache</em>.</p>
+    </div>
+
+  </div>
+
+  <!-- Modal Pemberitahuan -->
+  <div class="modal" id="customAlertModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content">
+        <div class="modal-header bg-primary text-white">
+          <h5 class="modal-title">Pemberitahuan</h5>
+          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body">
+          <p id="customAlertMessage" class="fs-6 m-0 pre-line"></p>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-primary" data-bs-dismiss="modal">OK</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Dialog (konfirmasi / input) -->
+  <div class="modal" id="dlgModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title" id="dlgTitle">Konfirmasi</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body">
+          <p id="dlgMessage" class="pre-line"></p>
+          <input type="number" id="dlgInput" class="form-control d-none">
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Batal</button>
+          <button type="button" class="btn btn-primary" id="dlgOk">OK</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Penilaian (dengan Estimasi Nilai Live & Simpan & Lanjut) -->
+  <div class="modal fade" id="gradingModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-xl modal-dialog-scrollable">
+      <div class="modal-content">
+        <div class="modal-header">
+          <div>
+            <h5 class="modal-title" id="gradingTitle">Penilaian</h5>
+            <small class="text-muted" id="gradingSub"></small>
+          </div>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body bg-light" id="gradingBody"></div>
+        <div class="modal-footer flex-wrap gap-2">
+          <div class="me-auto">
+            <span id="gradingPreview" class="badge bg-dark fs-6 d-none"></span>
+            <span id="gradingStatus" class="text-success small fw-semibold ms-2"></span>
+            <div id="gradingError" class="text-danger small pre-line"></div>
+          </div>
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Tutup</button>
+          <button type="button" class="btn btn-primary" id="gradingSave">Simpan &amp; Tutup</button>
+          <button type="button" class="btn btn-success d-none" id="gradingSaveNext">Simpan &amp; Lanjut &rarr;</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+  <script>
+    // =========================================================================
+    // KONFIGURASI API BACKEND GOOGLE APPS SCRIPT
+    // Ganti teks di bawah ini dengan URL Web App (/exec) dari Google Apps Script
+    // Contoh: "https://script.google.com/macros/s/AKfycbxxxx/exec"
+    // =========================================================================
+    const GAS_API_URL = "https://script.google.com/macros/s/AKfycbwmhuNvj3nbz_9ATQy3kMUGytXqrwVZ-_f1X3UZuCtAOyRb6CZv6hutQNR45kwtqqfqFw/exec";
+    const INFO_CACHE_KEY = "ujian_info_cache_v6";
+
+    function isApiConfigured() {
+      return typeof GAS_API_URL === "string" &&
+        GAS_API_URL.indexOf("https://script.google.com/") === 0 &&
+        GAS_API_URL.indexOf("PASTE_URL") === -1;
+    }
+
+    function apiCall(action, args, onSuccess, onFailure, timeoutMs) {
+      if (!isApiConfigured()) {
+        const err = new Error("GAS_API_URL belum diatur. Buka file index.html lalu isi URL Web App (/exec) Google Apps Script Anda.");
+        if (onFailure) onFailure(err);
+        return;
+      }
+      const controller = (typeof AbortController !== "undefined") ? new AbortController() : null;
+      const ms = timeoutMs || 40000;
+      const timer = controller ? setTimeout(function () { controller.abort(); }, ms) : null;
+
+      fetch(GAS_API_URL, {
+        method: "POST",
+        mode: "cors",
+        redirect: "follow",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify({ action: action, args: args || [] }),
+        signal: controller ? controller.signal : undefined
+      }).then(function (resp) {
+        if (!resp.ok) throw new Error("Server merespons HTTP " + resp.status);
+        return resp.text();
+      }).then(function (txt) {
+        if (timer) clearTimeout(timer);
+        let parsed;
+        try {
+          parsed = JSON.parse(txt);
+        } catch (parseErr) {
+          throw new Error("Respon server tidak valid. Pastikan Web App GAS di-deploy dengan 'Execute as: Me' dan 'Who has access: Anyone'.");
+        }
+        if (!parsed || parsed.ok !== true) {
+          throw new Error((parsed && parsed.error) ? parsed.error : "Kesalahan pada server API.");
+        }
+        if (onSuccess) onSuccess(parsed.data);
+      }).catch(function (err) {
+        if (timer) clearTimeout(timer);
+        const msg = (err && err.name === "AbortError")
+          ? new Error("Koneksi timeout (server terlalu lama merespons). Periksa jaringan lalu coba lagi.")
+          : err;
+        if (onFailure) onFailure(msg);
+      });
+    }
+  </script>
+  <script>
+    // ================== DETEKSI PERANGKAT & STATE ==================
+    const isTouchDevice = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0) ||
+      (window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
+
+    let currentUser = null;        // {role, token, nim, nama, kelas, isDefaultPass, butuhPin, sesiAktif}
+    let storagePrefix = "ujian";   // dinamis dari konfigurasi (mencegah bentrok UTS/UAS)
+    let soalList = [];             // [{no, soal, bobot}]
+    let answers = {};              // {no: teks}
+    let flags = {};                // {no: true} untuk penanda ragu-ragu
+    let idx = 0;
+    let endTime = 0;               // timestamp (ms) batas akhir, disinkronkan dengan server
+    let timerInterval = null, autosaveTimer = null, lsTimer = null, counterTimer = null;
+    let isSubmitting = false, quizActive = false;
+    let dirty = false, saving = false, editVersion = 0;
+    let lastSaveStatusKey = "", lastRenderedSec = -1, lastWarningMin = -1, curAnsweredState = false;
+    let lastTextareaBlurAt = 0, lastViewportResizeAt = 0, bannerTimer = null;
+    let cfgUjian = { maxPelanggaran: 0, batasKarakter: 0, izinPaste: false };
+
+    // State Anti-Cheat ramah mobile (grace period + pelacakan durasi kepergian)
+    let pelanggaran = 0, lastViolationAt = 0, quizStartedAt = 0;
+    let blurGraceTimer = null, hiddenGraceTimer = null;
+    let pendingAway = null;        // { startedAt, alasan, source, committed }
+    let antiCheatInit = false, editorBound = false;
+
+    let submitKode = 'MANUAL', submitAttempt = 0;
+    let adminData = [];
+    let adminSesiList = [];
+    let adminPaketInfo = { totalBank: 0, semuaCount: 0, kodeList: [], options: [] };
+    let adminLoadedAt = 0;
+    let adminTickInterval = null;
+
+    // ================== UTIL ==================
+    function $(id) { return document.getElementById(id); }
+    function esc(s) {
+      return String(s === undefined || s === null ? "" : s).replace(/[&<>"']/g, function (c) {
+        return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+      });
+    }
+    function pad(n) { return n < 10 ? "0" + n : "" + n; }
+    function fmtWaktu(sec) {
+      const h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60), s = sec % 60;
+      return (h > 0 ? h + ":" + pad(m) : pad(m)) + ":" + pad(s);
+    }
+    function jam() { const d = new Date(); return pad(d.getHours()) + ":" + pad(d.getMinutes()) + ":" + pad(d.getSeconds()); }
+    function errMsg(e) { return e && e.message ? e.message : String(e); }
+
+    // Generate PIN 6 karakter tanpa huruf/angka mirip (0/O, 1/I/L)
+    function generatePin() {
+      const chars = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
+      let out = "";
+      for (let i = 0; i < 6; i++) {
+        out += chars.charAt(Math.floor(Math.random() * chars.length));
+      }
+      return out;
+    }
+
+    function showCustomAlert(message, onClose) {
+      $("customAlertMessage").innerText = message;
+      const el = $("customAlertModal");
+      const modal = bootstrap.Modal.getOrCreateInstance(el);
+      if (onClose) {
+        const handler = function () { el.removeEventListener('hidden.bs.modal', handler); onClose(); };
+        el.addEventListener('hidden.bs.modal', handler);
+      }
+      modal.show();
+    }
+
+    // Banner notifikasi inline non-fixed (variant: 'warning' | 'success' | 'danger')
+    function hideBanner() {
+      clearTimeout(bannerTimer);
+      $("appBanner").classList.add("d-none");
+    }
+
+    function showToast(title, body, variant, delayMs) {
+      const el = $("appBanner");
+      const v = variant || "warning";
+      el.className = "inline-banner alert alert-" + v + " d-flex justify-content-between align-items-start gap-2";
+      $("appBannerTitle").innerText = title + " (" + jam() + ")";
+      $("appBannerBody").innerText = body;
+      clearTimeout(bannerTimer);
+      bannerTimer = setTimeout(hideBanner, delayMs || 5500);
+    }
+
+    // Dialog konfirmasi / input menggunakan modal Bootstrap
+    function showDialog(opt) {
+      $("dlgTitle").innerText = opt.title || "Konfirmasi";
+      $("dlgMessage").innerText = opt.message || "";
+      const inp = $("dlgInput");
+      if (opt.input) {
+        inp.classList.remove("d-none");
+        inp.value = opt.input.value || "";
+        inp.placeholder = opt.input.placeholder || "";
+      } else {
+        inp.classList.add("d-none");
+      }
+      const ok = $("dlgOk");
+      ok.innerText = opt.okText || "OK";
+      ok.className = "btn " + (opt.okClass || "btn-primary");
+      const el = $("dlgModal");
+      const modal = bootstrap.Modal.getOrCreateInstance(el);
+      ok.onclick = function () {
+        const v = inp.value;
+        if (opt.onOk) {
+          const h = function () { el.removeEventListener('hidden.bs.modal', h); opt.onOk(v); };
+          el.addEventListener('hidden.bs.modal', h);
+        }
+        modal.hide();
+      };
+      modal.show();
+    }
+
+    function handleLogout() {
+      const tok = currentUser && currentUser.token ? currentUser.token : null;
+      if (tok && isApiConfigured()) {
+        apiCall("logoutUser", [tok], function () { location.reload(); }, function () { location.reload(); }, 5000);
+        return;
+      }
+      location.reload();
+    }
+
+    // ================== INFO UJIAN (halaman login) ==================
+    window.addEventListener("load", function () {
+      $("input-password").addEventListener("keydown", function (e) { if (e.key === "Enter") handleLogin(); });
+      $("input-pin").addEventListener("keydown", function (e) { if (e.key === "Enter") handleSubmitPin(); });
+      $("btn-toggle-pass").addEventListener("click", function () {
+        const inp = $("input-password");
+        const isPass = inp.type === "password";
+        inp.type = isPass ? "text" : "password";
+        this.innerText = isPass ? "Tutup" : "Lihat";
+      });
+
+      if (!isApiConfigured()) {
+        $("info-judul").innerText = "Konfigurasi API Belum Diisi";
+        const box = $("login-alert");
+        box.innerText = "Buka file index.html dan isi GAS_API_URL dengan URL Web App (/exec) dari Google Apps Script Anda.";
+        box.classList.remove("d-none");
+        return;
+      }
+
+      // Tampilkan info dari cache lokal seketika, lalu segarkan dari server di latar belakang
+      try {
+        const cachedInfo = localStorage.getItem(INFO_CACHE_KEY);
+        if (cachedInfo) renderInfo(JSON.parse(cachedInfo));
+      } catch (e) {}
+
+      apiCall("getInfoUjian", [], function (info) {
+        if (info) {
+          renderInfo(info);
+          try { localStorage.setItem(INFO_CACHE_KEY, JSON.stringify(info)); } catch (e) {}
+        }
+      }, function () {
+        if ($("info-judul").innerText === "Memuat...") {
+          $("info-judul").innerText = "Ujian Essay Online";
+        }
+      }, 25000);
+    });
+
+    function renderInfo(info) {
+      if (info.storageKey) storagePrefix = info.storageKey;
+      $("info-judul").innerText = info.judul || "Ujian Essay Online";
+      $("info-matkul").innerText = [info.matkul, info.angkatan].filter(Boolean).join(" • ");
+
+      // Ringkasan pill di atas form login
+      const pills = [
+        info.jumlahSoal + " Soal Essay",
+        info.durasiMenit + " Menit"
+      ];
+      if (info.maxPelanggaran > 0) pills.push("Maks. " + info.maxPelanggaran + " Peringatan");
+      $("info-pills").innerHTML = pills.map(function (p) {
+        return '<span class="info-pill">' + esc(p) + '</span>';
+      }).join("");
+
+      const items = [
+        "Waktu pengerjaan " + info.durasiMenit + " menit untuk seluruh soal (berjalan di server sejak Anda menekan mulai).",
+        "Anda bebas berpindah antar soal; jawaban tersimpan otomatis di perangkat & server.",
+        "Jika menggunakan HP/tablet, sangat disarankan mengaktifkan mode Jangan Ganggu (Do Not Disturb) agar notifikasi tidak mengganggu fokus."
+      ];
+      if (info.batasKarakter > 0) items.push("Maksimal " + info.batasKarakter + " karakter per jawaban.");
+      if (!info.izinPaste) items.push("Fitur tempel (paste) dinonaktifkan pada ujian ini.");
+      if (info.maxPelanggaran === 1) items.push("Berpindah tab/aplikasi akan langsung mengirim jawaban Anda secara otomatis.");
+      else if (info.maxPelanggaran > 1) items.push("Berpindah tab/aplikasi dicatat beserta durasinya; pelanggaran ke-" + info.maxPelanggaran + " mengirim jawaban otomatis.");
+
+      const ul = $("info-list");
+      ul.innerHTML = "";
+      items.forEach(function (t) { const li = document.createElement("li"); li.textContent = t; ul.appendChild(li); });
+    }
+
+    // ================== AUTENTIKASI ==================
+    function handleLogin() {
+      const u = $("input-username").value.trim();
+      const p = $("input-password").value;
+      const btn = $("btn-login");
+      const teksAwal = "Masuk";
+      $("login-alert").classList.add("d-none");
+      btn.innerText = "Memeriksa...";
+      btn.disabled = true;
+
+      apiCall("loginUser", [u, p], function (res) {
+        if (res.success) {
+          currentUser = res; // hanya menyimpan session token, bukan password
+          $("input-password").value = "";
+
+          if (res.role === "admin") {
+            btn.innerText = teksAwal;
+            btn.disabled = false;
+            $("section-login").classList.add("d-none");
+            loadAdminDashboard();
+          } else if (res.status === "Selesai") {
+            btn.innerText = teksAwal;
+            btn.disabled = false;
+            $("section-login").classList.add("d-none");
+            showResult({ sudahSelesai: true, nilai: res.nilai, tampilNilai: res.tampilNilai });
+          } else if (res.status === "Mengerjakan") {
+            btn.innerText = "Melanjutkan Ujian...";
+            startQuizDirect("", function () {
+              btn.innerText = teksAwal;
+              btn.disabled = false;
+            });
+          } else if (!res.sesiAktif) {
+            btn.innerText = teksAwal;
+            btn.disabled = false;
+            const box = $("login-alert");
+            const lbl = res.kelas ? ("Kelas " + res.kelas) : "kelas Anda";
+            box.innerText = "Sesi ujian untuk " + lbl + " saat ini sedang ditutup oleh Admin.";
+            box.classList.remove("d-none");
+          } else if (res.isDefaultPass) {
+            btn.innerText = teksAwal;
+            btn.disabled = false;
+            $("section-login").classList.add("d-none");
+            $("section-change-pass").classList.remove("d-none");
+          } else if (res.butuhPin) {
+            btn.innerText = teksAwal;
+            btn.disabled = false;
+            showPinScreen();
+          } else {
+            btn.innerText = "Mempersiapkan Soal...";
+            startQuizDirect("", function () {
+              btn.innerText = teksAwal;
+              btn.disabled = false;
+            });
+          }
+        } else {
+          btn.innerText = teksAwal;
+          btn.disabled = false;
+          const box = $("login-alert");
+          box.innerText = res.message;
+          box.classList.remove("d-none");
+        }
+      }, function (e) {
+        btn.innerText = teksAwal;
+        btn.disabled = false;
+        showCustomAlert("Gagal terhubung ke server. Periksa koneksi internet Anda.\n" + errMsg(e));
+      }, 35000);
+    }
+
+    function handleChangePass() {
+      const oldP = $("old-pass").value;
+      const newP = $("new-pass").value;
+      const btn = $("btn-save-pass");
+      btn.disabled = true;
+      btn.innerText = "Menyimpan...";
+      apiCall("changePassword", [currentUser.nim, currentUser.token, oldP, newP], function (res) {
+        btn.disabled = false;
+        btn.innerText = "Simpan Password Baru & Lanjut";
+        if (res.success) {
+          $("old-pass").value = "";
+          $("new-pass").value = "";
+          showCustomAlert(res.message, function () { proceedAfterPassword(); });
+        } else if (res.sesiExpired) {
+          showCustomAlert(res.message, function () { location.reload(); });
+        } else {
+          showCustomAlert(res.message);
+        }
+      }, function (e) {
+        btn.disabled = false;
+        btn.innerText = "Simpan Password Baru & Lanjut";
+        showCustomAlert("Gagal menyimpan password.\n" + errMsg(e));
+      }, 35000);
+    }
+
+    function proceedAfterPassword() {
+      if (currentUser && currentUser.butuhPin) {
+        showPinScreen();
+      } else {
+        startQuizDirect("");
+      }
+    }
+
+    function showPinScreen(pesanError) {
+      $("section-login").classList.add("d-none");
+      $("section-change-pass").classList.add("d-none");
+      $("section-pin").classList.remove("d-none");
+      const kls = currentUser && currentUser.kelas ? (" • Kelas " + currentUser.kelas) : "";
+      $("pin-user-info").innerText = (currentUser ? currentUser.nama + " (" + currentUser.nim + ")" : "") + kls;
+      const alertBox = $("pin-alert");
+      if (pesanError) {
+        alertBox.innerText = pesanError;
+        alertBox.classList.remove("d-none");
+      } else {
+        alertBox.classList.add("d-none");
+      }
+      const inp = $("input-pin");
+      inp.focus();
+      inp.select();
+    }
+
+    function handleSubmitPin() {
+      const pinVal = $("input-pin").value.trim().toUpperCase();
+      if (!pinVal) {
+        showPinScreen("Silakan masukkan PIN Sesi terlebih dahulu.");
+        return;
+      }
+      $("pin-alert").classList.add("d-none");
+      const btn = $("btn-submit-pin");
+      btn.disabled = true;
+      btn.innerText = "Memverifikasi PIN...";
+      startQuizDirect(pinVal, function () {
+        btn.disabled = false;
+        btn.innerText = "Verifikasi PIN & Mulai Ujian";
+      });
+    }
+
+    // ================== MULAI / LANJUT UJIAN ==================
+    function startQuizDirect(pinInput, onDone) {
+      const btn = $("btn-skip-pass");
+      btn.innerText = "Mempersiapkan Soal...";
+      btn.disabled = true;
+      $("mhs-name").innerText = currentUser.nama;
+      $("mhs-nim").innerText = currentUser.nim + (currentUser.kelas ? " • Kelas " + currentUser.kelas : "");
+
+      apiCall("getQuizData", [currentUser.nim, currentUser.token, pinInput || ""], function (res) {
+        btn.innerText = "Lewati & Lanjut";
+        btn.disabled = false;
+        if (onDone) onDone();
+
+        if (res.success) {
+          $("section-login").classList.add("d-none");
+          $("section-change-pass").classList.add("d-none");
+          $("section-pin").classList.add("d-none");
+          setupQuiz(res);
+        } else if (res.butuhPin || res.pinSalah) {
+          showPinScreen(res.message);
+        } else if (res.selesai) {
+          $("section-login").classList.add("d-none");
+          $("section-change-pass").classList.add("d-none");
+          $("section-pin").classList.add("d-none");
+          showCustomAlert(res.message, function () { showResult({ sudahSelesai: true, tampilNilai: false }); });
+        } else {
+          showCustomAlert(res.message, function () { location.reload(); });
+        }
+      }, function (e) {
+        btn.innerText = "Lewati & Lanjut";
+        btn.disabled = false;
+        if (onDone) onDone();
+        showCustomAlert("Gagal memuat soal. Periksa koneksi lalu coba lagi.\n" + errMsg(e));
+      }, 45000);
+    }
+
+    function lsKey() { return storagePrefix + "_" + currentUser.nim; }
+    function saveLocalState() { clearTimeout(lsTimer); lsTimer = setTimeout(saveLocalStateNow, 1200); }
+    function saveLocalStateNow() {
+      if (!currentUser || currentUser.role !== 'mahasiswa' || !soalList.length) return;
+      try {
+        localStorage.setItem(lsKey(), JSON.stringify({
+          answers: answers,
+          flags: flags,
+          idx: idx,
+          savedAt: Date.now()
+        }));
+      } catch (e) {}
+    }
+    function loadLocalState() {
+      try { const s = localStorage.getItem(lsKey()); return s ? JSON.parse(s) : null; } catch (e) { return null; }
+    }
+    function clearLocalState() {
+      clearTimeout(lsTimer);
+      try { if (currentUser) localStorage.removeItem(lsKey()); } catch (e) {}
+    }
+
+    function updateViolationBadge() {
+      const b = $("violation-badge");
+      if (pelanggaran > 0 && cfgUjian.maxPelanggaran > 0) {
+        b.innerText = "⚠ " + pelanggaran + "/" + cfgUjian.maxPelanggaran;
+        b.classList.remove("d-none");
+      } else {
+        b.classList.add("d-none");
+      }
+    }
+
+    function setupQuiz(res) {
+      if (res.storageKey) storagePrefix = res.storageKey;
+      soalList = res.soalList;
+      cfgUjian = { maxPelanggaran: res.maxPelanggaran, batasKarakter: res.batasKarakter, izinPaste: res.izinPaste };
+      pelanggaran = res.pelanggaran || 0;
+
+      const local = loadLocalState();
+      const pakaiLocal = !!(local && local.answers && local.savedAt >= (res.draftAt || 0));
+      answers = {};
+      flags = (local && local.flags) ? local.flags : {};
+      soalList.forEach(function (q) {
+        let v = (res.jawaban && res.jawaban[q.no] !== undefined) ? res.jawaban[q.no] : "";
+        if (pakaiLocal && local.answers[q.no] !== undefined) v = local.answers[q.no];
+        answers[q.no] = v;
+      });
+      idx = (local && Number.isInteger(local.idx) && local.idx >= 0 && local.idx < soalList.length) ? local.idx : 0;
+      dirty = pakaiLocal;
+      endTime = Date.now() + res.sisaDetik * 1000;
+
+      // Perluas kontainer agar layout 2 kolom lega di tablet landscape / desktop
+      $("main-container").style.maxWidth = "1120px";
+      $("section-quiz").classList.remove("d-none");
+      quizActive = true;
+      quizStartedAt = Date.now();
+
+      initAntiCheat();
+      bindEditor();
+      buildNav();
+      renderQuestion(idx, true);
+      updateViolationBadge();
+      startTimer();
+      scheduleAutosave();
+      setSaveStatus("Siap", "muted");
+      if (pelanggaran > 0 && cfgUjian.maxPelanggaran > 0) {
+        showToast(
+          "Catatan Pelanggaran Sebelumnya",
+          "Tercatat " + pelanggaran + " dari batas " + cfgUjian.maxPelanggaran + " pelanggaran. Tetap fokus di halaman ujian.",
+          "warning",
+          6000
+        );
+      }
+    }
+
+    // ================== EDITOR & NAVIGASI (Ringan & Bebas Reflow di HP) ==================
+    function scheduleCounterUpdate() {
+      clearTimeout(counterTimer);
+      counterTimer = setTimeout(updateCounter, 220);
+    }
+
+    function bindEditor() {
+      if (editorBound) return;
+      editorBound = true;
+      const ta = $("answer-input");
+      ta.addEventListener("input", function () {
+        if (isSubmitting) return;
+        const val = ta.value;
+        answers[soalList[idx].no] = val;
+        dirty = true; editVersion++;
+
+        // Hanya update navigasi jika status kosong <-> terisi berubah (bukan tiap ketikan)
+        const nowAnswered = val.trim() !== "";
+        if (nowAnswered !== curAnsweredState) {
+          curAnsweredState = nowAnswered;
+          updateNav();
+        }
+        scheduleCounterUpdate();
+        saveLocalState();
+        setSaveStatus("Tersimpan lokal", "secondary");
+      });
+      // Catat waktu keyboard mulai turun untuk memblokir ghost-click nyasar pada tombol Kirim
+      ta.addEventListener("blur", function () {
+        lastTextareaBlurAt = Date.now();
+        if (!isSubmitting) {
+          clearTimeout(counterTimer);
+          setTimeout(function () {
+            if (!isSubmitting && quizActive) {
+              updateCounter();
+              saveLocalStateNow();
+            }
+          }, 150);
+        }
+      });
+      if (window.visualViewport) {
+        window.visualViewport.addEventListener("resize", function () {
+          lastViewportResizeAt = Date.now();
+        });
+      }
+      const blokir = function (e) { if (!cfgUjian.izinPaste) { e.preventDefault(); showPasteHint(); } };
+      ta.addEventListener("paste", blokir);
+      ta.addEventListener("drop", blokir);
+      $("btn-prev").onclick = function () { goTo(idx - 1); };
+      $("btn-next").onclick = function () { goTo(idx + 1); };
+      $("btn-flag").onclick = toggleFlag;
+      $("btn-submit").onclick = confirmSubmit;
+    }
+
+    let pasteTimer = null;
+    function showPasteHint() {
+      const h = $("paste-hint");
+      h.innerText = "Menempel teks dinonaktifkan pada ujian ini.";
+      clearTimeout(pasteTimer);
+      pasteTimer = setTimeout(function () { h.innerText = ""; }, 3000);
+    }
+
+    function toggleFlag() {
+      if (!soalList.length || isSubmitting) return;
+      const no = soalList[idx].no;
+      if (flags[no]) delete flags[no]; else flags[no] = true;
+      updateFlagButton();
+      updateNav();
+      saveLocalStateNow();
+    }
+
+    function updateFlagButton() {
+      const no = soalList[idx].no;
+      const btn = $("btn-flag");
+      if (flags[no]) {
+        btn.className = "btn btn-sm btn-warning text-dark fw-semibold py-0 px-2";
+        btn.innerText = "Ragu-ragu ✓";
+      } else {
+        btn.className = "btn btn-sm btn-outline-warning py-0 px-2";
+        btn.innerText = "Ragu-ragu";
+      }
+    }
+
+    function buildNav() {
+      const c = $("nav-container");
+      c.innerHTML = "";
+      soalList.forEach(function (q, i) {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = "btn nav-btn";
+        b.innerText = i + 1;
+        b.onclick = function () { goTo(i); };
+        c.appendChild(b);
+      });
+    }
+
+    function isAnswered(no) { return (answers[no] || "").trim() !== ""; }
+
+    function updateNav() {
+      const kids = $("nav-container").children;
+      let terjawab = 0, ragu = 0;
+      soalList.forEach(function (q, i) {
+        const ans = isAnswered(q.no);
+        const flg = !!flags[q.no];
+        if (ans) terjawab++;
+        if (flg) ragu++;
+        let cls = "btn nav-btn ";
+        if (i === idx) {
+          cls += "btn-primary" + (flg ? " btn-flag-dot" : "");
+        } else if (flg) {
+          cls += "btn-warning text-dark";
+        } else if (ans) {
+          cls += "btn-success";
+        } else {
+          cls += "btn-outline-secondary";
+        }
+        kids[i].className = cls;
+      });
+      $("progress-text").innerText = "Terjawab " + terjawab + "/" + soalList.length + (ragu > 0 ? " • Ragu " + ragu : "");
+
+      $("nav-step-label").innerText = (idx + 1) + " / " + soalList.length;
+
+      // Sorot tombol Kirim jika sudah di soal terakhir atau semua soal terjawab
+      const btnSubmit = $("btn-submit");
+      const siapKirim = (idx === soalList.length - 1) || (terjawab === soalList.length);
+      btnSubmit.className = (siapKirim ? "btn btn-success" : "btn btn-outline-success") + " w-100";
+      btnSubmit.innerText = "Kirim Jawaban";
+    }
+
+    function updateCounter() {
+      const v = $("answer-input").value;
+      const t = v.trim();
+      const kata = t === "" ? 0 : t.split(/\s+/).length;
+      const batas = cfgUjian.batasKarakter > 0 ? "/" + cfgUjian.batasKarakter : "";
+      $("char-counter").innerText = v.length + batas + " kar • " + kata + " kata";
+    }
+
+    function goTo(i) {
+      if (i < 0 || i >= soalList.length || isSubmitting) return;
+      saveLocalStateNow();
+      renderQuestion(i, false);
+    }
+
+    function renderQuestion(i, initial) {
+      idx = i;
+      const q = soalList[i];
+      $("question-number").innerText = "Soal " + (i + 1) + " dari " + soalList.length;
+      $("question-bobot").innerText = "Bobot " + q.bobot;
+      $("question-text").innerText = q.soal;
+      const ta = $("answer-input");
+      ta.value = answers[q.no] || "";
+      if (cfgUjian.batasKarakter > 0) ta.maxLength = cfgUjian.batasKarakter; else ta.removeAttribute("maxlength");
+      $("btn-prev").disabled = (i === 0);
+      $("btn-next").disabled = (i === soalList.length - 1);
+      curAnsweredState = isAnswered(q.no);
+      updateFlagButton();
+      updateCounter();
+      updateNav();
+      saveLocalState();
+
+
+
+      // Hanya auto-focus di desktop; di HP/tablet biarkan browser mengatur keyboard & scroll secara alami
+      if (!isTouchDevice) {
+        ta.focus();
+      }
+    }
+
+    function confirmSubmit() {
+      if (isSubmitting) return;
+      // Abaikan ketukan nyasar (ghost click) saat keyboard HP baru saja menutup / layar bergeser
+      const now = Date.now();
+      if (isTouchDevice && ((now - lastTextareaBlurAt) < 450 || (now - lastViewportResizeAt) < 450)) {
+        return;
+      }
+      const kosong = soalList.filter(function (q) { return !isAnswered(q.no); }).length;
+      const ragu = soalList.filter(function (q) { return !!flags[q.no]; }).length;
+      let msg = "Anda yakin ingin mengirim jawaban? Setelah dikirim, jawaban tidak dapat diubah.";
+      const peringatan = [];
+      if (kosong > 0) peringatan.push("Masih ada " + kosong + " soal yang belum dijawab.");
+      if (ragu > 0) peringatan.push("Masih ada " + ragu + " soal ditandai ragu-ragu.");
+      if (peringatan.length > 0) msg = peringatan.join("\n") + "\n\n" + msg;
+      showDialog({
+        title: "Kirim Jawaban",
+        message: msg,
+        okText: "Ya, Kirim",
+        okClass: "btn-success",
+        onOk: function () { executeSubmit('MANUAL'); }
+      });
+    }
+
+    // ================== TIMER GLOBAL ==================
+    function startTimer() {
+      clearInterval(timerInterval);
+      lastRenderedSec = -1;
+      lastWarningMin = -1;
+      tick();
+      timerInterval = setInterval(tick, 1000);
+    }
+
+    function tick() {
+      const sisa = Math.max(0, Math.ceil((endTime - Date.now()) / 1000));
+      if (sisa !== lastRenderedSec) {
+        lastRenderedSec = sisa;
+        const waktuStr = fmtWaktu(sisa);
+        const el = $("timer-display");
+        el.innerText = waktuStr;
+        const mini = $("timer-mini");
+        if (mini) mini.innerText = waktuStr;
+        const isWarn = sisa <= 300;
+        if (isWarn !== el.classList.contains("blink-warning")) {
+          el.classList.toggle("blink-warning", isWarn);
+          el.classList.toggle("bg-danger", !isWarn);
+          if (mini) mini.classList.toggle("warn", isWarn);
+        }
+
+        const w = $("time-warning");
+        if (sisa <= 300 && sisa > 0) {
+          const menit = Math.ceil(sisa / 60);
+          if (menit !== lastWarningMin) {
+            lastWarningMin = menit;
+            w.classList.remove("d-none");
+            w.innerText = "Sisa waktu kurang dari " + menit + " menit. Pastikan jawaban Anda sudah lengkap.";
+          }
+        } else if (lastWarningMin !== 0) {
+          lastWarningMin = 0;
+          w.classList.add("d-none");
+        }
+      }
+
+      if (sisa <= 0 && !isSubmitting) {
+        clearInterval(timerInterval);
+        showCustomAlert("Waktu ujian telah habis.\nJawaban Anda dikirim otomatis.");
+        executeSubmit('WAKTU_HABIS');
+      }
+    }
+
+    // ================== SIMPAN OTOMATIS (45 - 60 detik + random jitter) ==================
+    function scheduleAutosave() {
+      clearTimeout(autosaveTimer);
+      if (isSubmitting || !quizActive) return;
+      const delay = 45000 + Math.floor(Math.random() * 15000);
+      autosaveTimer = setTimeout(function () {
+        if (dirty && !saving && !isSubmitting) {
+          doSaveDraft();
+        }
+        scheduleAutosave();
+      }, delay);
+    }
+
+    function setSaveStatus(teks, tone) {
+      const key = tone + "|" + teks;
+      if (key === lastSaveStatusKey) return;
+      lastSaveStatusKey = key;
+      const el = $("save-status");
+      const dotColor = tone === "success" ? "#198754"
+        : (tone === "danger" ? "#dc3545"
+        : (tone === "secondary" ? "#0d6efd" : "#94a3b8"));
+      const txtCls = tone === "success" ? "text-success"
+        : (tone === "danger" ? "text-danger" : "text-muted");
+      el.className = txtCls + " text-truncate ms-2";
+      el.innerHTML = '<span class="save-dot" style="background:' + dotColor + ';"></span>' + esc(teks);
+    }
+
+    function doSaveDraft() {
+      saving = true;
+      const v = editVersion;
+      setSaveStatus("Menyimpan...", "muted");
+      apiCall("saveDraft", [currentUser.nim, currentUser.token, answers], function (res) {
+        saving = false;
+        if (res && res.success) {
+          if (v === editVersion) dirty = false;
+          setSaveStatus("Tersimpan " + jam(), "success");
+          if (typeof res.sisaDetik === "number") endTime = Date.now() + res.sisaDetik * 1000;
+        } else if (res && res.habis) {
+          if (!isSubmitting) executeSubmit('WAKTU_HABIS');
+        } else if (res && (res.sesiBerakhir || res.sesiExpired)) {
+          if (!isSubmitting) {
+            isSubmitting = true; quizActive = false;
+            clearInterval(timerInterval); clearTimeout(autosaveTimer);
+            saveLocalStateNow();
+            showCustomAlert(res.message || "Sesi ujian tidak aktif. Silakan login kembali.", function () { location.reload(); });
+          }
+        } else {
+          setSaveStatus("Gagal sinkron (aman lokal)", "danger");
+        }
+      }, function () {
+        saving = false;
+        setSaveStatus("Offline (aman lokal)", "danger");
+      }, 35000);
+    }
+
+    // ================== ANTI-CHEAT RAMAH MOBILE (Bebas False Positive Iframe) ==================
+    // - Di HP/tablet (isTouchDevice): HANYA mengandalkan visibilitychange (pindah tab / aplikasi /
+    //   minimize) dengan jeda anti-glitch 800ms. window.blur DINONAKTIFKAN di perangkat sentuh karena
+    //   nested iframe Google Apps Script melepas fokus saat keyboard ditutup atau scroll address bar.
+    // - Di desktop/laptop: tetap pantau visibilitychange + window.blur (grace period 2.5 detik,
+    //   otomatis dibatalkan jika ada klik/ketikan/scroll di halaman).
+    function canMonitorCheat() {
+      return !!(currentUser && currentUser.role === 'mahasiswa' && !isSubmitting && quizActive && cfgUjian.maxPelanggaran > 0);
+    }
+
+    function initAntiCheat() {
+      if (antiCheatInit) return;
+      antiCheatInit = true;
+
+      document.addEventListener("visibilitychange", function () {
+        if (!canMonitorCheat()) return;
+        if (document.hidden) {
+          clearTimeout(blurGraceTimer);
+          saveLocalStateNow();
+          const mulaiPergi = (pendingAway && !pendingAway.committed) ? pendingAway.startedAt : Date.now();
+          pendingAway = { startedAt: mulaiPergi, alasan: "Berpindah tab / aplikasi", source: "visibility", committed: false };
+
+          // Jika ini pelanggaran terakhir, langsung eksekusi auto-submit setelah jeda 800ms
+          clearTimeout(hiddenGraceTimer);
+          if (pelanggaran + 1 >= cfgUjian.maxPelanggaran) {
+            hiddenGraceTimer = setTimeout(function () {
+              if (document.hidden && pendingAway && !pendingAway.committed) {
+                commitAwayViolation(true);
+              }
+            }, 800);
+          }
+        } else {
+          clearTimeout(hiddenGraceTimer);
+          clearTimeout(blurGraceTimer);
+          if (pendingAway && !pendingAway.committed) {
+            const durasiMs = Date.now() - pendingAway.startedAt;
+            // Abaikan glitch < 800ms (misal transisi rotasi layar / pop-up sistem sesaat)
+            if (durasiMs >= 800) {
+              commitAwayViolation(false);
+            } else {
+              pendingAway = null;
+            }
+          }
+        }
+      });
+
+      // Pantauan blur hanya untuk desktop/laptop (menghindari false positive iframe GAS di HP/tablet)
+      if (!isTouchDevice) {
+        const cancelBlur = function () { clearTimeout(blurGraceTimer); };
+        ["pointerdown", "keydown", "scroll"].forEach(function (ev) {
+          window.addEventListener(ev, cancelBlur, { passive: true });
+        });
+
+        window.addEventListener("blur", function () {
+          if (!canMonitorCheat() || document.hidden) return;
+          if (Date.now() - quizStartedAt < 2500) return;
+
+          const blurStart = Date.now();
+          clearTimeout(blurGraceTimer);
+          blurGraceTimer = setTimeout(function () {
+            if (!canMonitorCheat() || document.hidden || document.hasFocus()) return;
+            if (!pendingAway || pendingAway.committed) {
+              pendingAway = {
+                startedAt: blurStart,
+                alasan: "Meninggalkan fokus jendela ujian",
+                source: "blur",
+                committed: false
+              };
+            }
+            if (pelanggaran + 1 >= cfgUjian.maxPelanggaran) {
+              commitAwayViolation(true);
+            }
+          }, 2500);
+        });
+
+        window.addEventListener("focus", function () {
+          clearTimeout(blurGraceTimer);
+          if (pendingAway && !pendingAway.committed && !document.hidden) {
+            commitAwayViolation(false);
+          }
+        });
+      }
+
+      // Izinkan long-press / contextmenu di dalam kolom jawaban agar edit teks di HP tetap nyaman
+      document.addEventListener("contextmenu", function (e) {
+        if (quizActive && e.target.id !== "answer-input") e.preventDefault();
+      });
+      ["copy", "cut"].forEach(function (ev) {
+        document.addEventListener(ev, function (e) {
+          if (quizActive && e.target.id !== "answer-input") e.preventDefault();
+        });
+      });
+    }
+
+    function commitAwayViolation(immediateLimit) {
+      if (!canMonitorCheat() || !pendingAway || pendingAway.committed) return;
+      const now = Date.now();
+      if (now - quizStartedAt < 2500) { pendingAway = null; return; }
+      if (!immediateLimit && (now - lastViolationAt < 3000)) { pendingAway = null; return; }
+
+      pendingAway.committed = true;
+      lastViolationAt = now;
+
+      const durasiDetik = Math.max(1, Math.round((now - pendingAway.startedAt) / 1000));
+      const alasan = pendingAway.alasan;
+      pendingAway = null;
+
+      pelanggaran++;
+      updateViolationBadge();
+      const tercapai = pelanggaran >= cfgUjian.maxPelanggaran;
+      const lanjut = function (r) {
+        if (r && r.success && r.jumlah > pelanggaran) {
+          pelanggaran = r.jumlah;
+          updateViolationBadge();
+        }
+        if (tercapai) executeSubmit('PELANGGARAN');
+      };
+
+      apiCall("recordViolation", [currentUser.nim, currentUser.token, alasan, durasiDetik], lanjut, function () { lanjut(null); }, 25000);
+
+      if (tercapai) {
+        showCustomAlert("PELANGGARAN KECURANGAN!\n" + alasan + "\nBatas pelanggaran tercapai. Jawaban Anda otomatis dikirim.");
+      } else {
+        showToast(
+          "Peringatan " + pelanggaran + " dari " + cfgUjian.maxPelanggaran,
+          alasan + " (" + durasiDetik + " detik).\nTetap di halaman ujian. Pada pelanggaran ke-" + cfgUjian.maxPelanggaran + " jawaban dikirim otomatis.",
+          "warning",
+          6500
+        );
+      }
+    }
+
+    // ================== KIRIM JAWABAN ==================
+    function executeSubmit(kode) {
+      if (isSubmitting) return;
+      isSubmitting = true;
+      quizActive = false;
+      submitKode = kode;
+      submitAttempt = 0;
+      clearInterval(timerInterval);
+      clearTimeout(autosaveTimer);
+      clearTimeout(blurGraceTimer);
+      clearTimeout(hiddenGraceTimer);
+      clearTimeout(counterTimer);
+      pendingAway = null;
+      saveLocalStateNow();
+      $("section-quiz").classList.add("d-none");
+      $("main-container").style.maxWidth = "640px";
+      kirimJawaban();
+    }
+
+    function tampilkanProses(teks) {
+      $("section-result").classList.remove("d-none");
+      $("result-title").innerText = "Mengirim Jawaban";
+      $("result-icon").className = "";
+      $("result-icon").innerHTML = "<span class='spinner-border text-primary' role='status'></span>";
+      $("result-msg").innerText = teks;
+      $("result-note").innerText = "";
+      $("result-retry").classList.add("d-none");
+      $("result-details").classList.add("d-none");
+      $("result-logout-wrap").classList.add("d-none");
+    }
+
+    function kirimJawaban() {
+      submitAttempt++;
+      tampilkanProses("Sedang mengirim jawaban Anda..." + (submitAttempt > 1 ? " (percobaan " + submitAttempt + ")" : ""));
+      apiCall("submitEssay", [currentUser.nim, currentUser.token, answers, submitKode], function (res) {
+        if (res && res.success) {
+          clearLocalState();
+          showResult(res);
+        } else if (res && res.sesiExpired) {
+          showCustomAlert(res.message, function () { location.reload(); });
+        } else {
+          gagalKirim(res && res.message ? res.message : "Gagal mengirim.", res && res.busy);
+        }
+      }, function (e) {
+        gagalKirim(errMsg(e), true);
+      }, 70000);
+    }
+
+    function gagalKirim(pesan, boleh) {
+      if (boleh && submitAttempt < 5) {
+        const jeda = 2000 + Math.random() * 4000;
+        $("result-msg").innerText = "Server sedang sibuk atau koneksi terganggu. Mencoba lagi otomatis...";
+        setTimeout(kirimJawaban, jeda);
+        return;
+      }
+      $("result-title").innerText = "Pengiriman Belum Berhasil";
+      $("result-icon").className = "display-1 text-danger";
+      $("result-icon").innerHTML = "!";
+      $("result-msg").innerText = "Jawaban Anda masih aman tersimpan di perangkat ini dan draft server. Pastikan koneksi internet stabil, lalu tekan tombol di bawah. JANGAN menutup halaman ini.";
+      $("result-note").innerText = pesan;
+      $("result-retry").classList.remove("d-none");
+    }
+
+    function retryManual() { submitAttempt = 0; kirimJawaban(); }
+
+    function showResult(res) {
+      $("section-quiz").classList.add("d-none");
+      $("main-container").style.maxWidth = "640px";
+      $("section-result").classList.remove("d-none");
+      $("result-title").innerText = "Jawaban Terkirim";
+      $("result-icon").className = "display-1 text-success";
+      $("result-icon").innerHTML = "&#10003;";
+      $("result-retry").classList.add("d-none");
+      $("result-logout-wrap").classList.remove("d-none");
+
+      let msg = "";
+      if (res.sudahSelesai) {
+        msg = "Anda sudah menyelesaikan ujian ini.";
+        if (res.tampilNilai && res.nilai !== "" && res.nilai !== undefined && res.nilai !== null) {
+          $("result-icon").className = "display-1 fw-bold text-primary";
+          $("result-icon").innerText = res.nilai;
+          msg += "\nNilai Anda: " + res.nilai;
+        } else {
+          msg += "\nNilai akan diumumkan oleh dosen setelah proses penilaian selesai.";
+        }
+      } else {
+        msg = res.terjawab + " dari " + res.total + " soal terjawab.\nDikirim pada " + res.waktuKirim + ".\nNilai akan diumumkan oleh dosen setelah proses penilaian selesai.";
+      }
+      $("result-msg").innerText = msg;
+
+      let note = "";
+      if (res.kode === 'WAKTU_HABIS') note = "Waktu ujian habis, jawaban dikirim otomatis.";
+      if (res.kode === 'PELANGGARAN') note = "Jawaban dikirim otomatis karena batas pelanggaran tercapai.";
+      $("result-note").innerText = note;
+
+      const box = $("result-details");
+      if (res.detail && res.detail.length > 0) {
+        let html = '<h6 class="mb-3 fw-bold text-center">Ringkasan Pengerjaan:</h6><div class="d-flex flex-wrap gap-2 justify-content-center">';
+        res.detail.forEach(function (it) {
+          const cls = it.status === "Terjawab" ? "bg-success" : "bg-secondary";
+          html += '<span class="badge ' + cls + ' fs-6 p-2" style="width:90px;">Soal ' + esc(it.urut) + '<br><small class="fw-normal">' + esc(it.status) + '</small></span>';
+        });
+        html += '</div>';
+        box.innerHTML = html;
+        box.classList.remove("d-none");
+      } else {
+        box.classList.add("d-none");
+      }
+    }
+
+    // ================== DASHBOARD ADMIN ==================
+    function callAdmin(fn, args, cb, onFail) {
+      const longFns = ["adminTambahWaktu", "adminReset", "adminPaksaSelesai", "exportReportFiles", "generateEvaluasiReport", "adminHitungNilai"];
+      const ms = longFns.indexOf(fn) !== -1 ? 70000 : 40000;
+      apiCall(fn, [currentUser.token].concat(args || []), function (res) {
+        if (res && res.sesiExpired) {
+          showCustomAlert(res.message, function () { location.reload(); });
+          return;
+        }
+        cb(res);
+      }, function (e) {
+        if (onFail) onFail(e);
+        showCustomAlert("Terjadi kesalahan: " + errMsg(e));
+      }, ms);
+    }
+
+    function loadAdminDashboard() {
+      $("main-container").style.maxWidth = "1240px";
+      $("section-admin").classList.remove("d-none");
+      const btn = $("btn-admin-reload");
+      if (btn) { btn.disabled = true; btn.innerText = "Memuat..."; }
+      callAdmin("getAdminData", [], function (res) {
+        if (btn) { btn.disabled = false; btn.innerText = "Muat Ulang"; }
+        renderAdmin(res);
+      }, function () {
+        if (btn) { btn.disabled = false; btn.innerText = "Muat Ulang"; }
+      });
+    }
+
+    function populateKelasFilter() {
+      const sel = $("admin-filter-kelas");
+      const prev = sel.value;
+      const setKelas = {};
+      adminData.forEach(function (m) {
+        const k = (m.kelas || "").trim();
+        if (k) setKelas[k] = true;
+      });
+      const list = Object.keys(setKelas).sort();
+      sel.innerHTML = '<option value="">Semua Kelas</option>' +
+        list.map(function (k) { return '<option value="' + esc(k) + '">Kelas ' + esc(k) + '</option>'; }).join("");
+      if (prev && setKelas[prev]) sel.value = prev;
+    }
+
+    function renderAdminSesiPanel() {
+      const pInfo = adminPaketInfo || { totalBank: 0, kodeList: [], options: [] };
+      const body = $("admin-sesi-body");
+
+      if (pInfo.options && pInfo.options.length > 0) {
+        const teksPaket = pInfo.options.map(function (o) { return "Paket " + o.kode + " (" + o.jumlah + " soal)"; }).join(" | ");
+        $("admin-paket-summary").innerText = "Paket terdeteksi di sheet Soal: " + teksPaket;
+      } else {
+        $("admin-paket-summary").innerText = "Total bank soal: " + pInfo.totalBank + " soal (kolom E 'Paket' belum dipisah per paket).";
+      }
+
+      if (!adminSesiList || adminSesiList.length === 0) {
+        body.innerHTML = '<tr><td colspan="6" class="text-center text-muted py-2">Belum ada nama kelas di kolom D sheet <em>Mahasiswa</em>. Gunakan tombol Buka/Tutup Semua di atas.</td></tr>';
+        return;
+      }
+
+      body.innerHTML = adminSesiList.map(function (s) {
+        const stBadge = s.aktif
+          ? '<span class="badge bg-success me-1">DIBUKA</span>'
+          : '<span class="badge bg-secondary me-1">DITUTUP</span>';
+        const toggleBtn = s.aktif
+          ? '<button class="btn btn-sm btn-outline-danger" data-sesi-act="toggle" data-kelas="' + esc(s.kelas) + '" data-next="TIDAK">Tutup</button>'
+          : '<button class="btn btn-sm btn-outline-success" data-sesi-act="toggle" data-kelas="' + esc(s.kelas) + '" data-next="YA">Buka</button>';
+
+        let opts = '<option value="SEMUA"' + (s.paket === "SEMUA" ? ' selected' : '') + '>Semua Soal (' + esc(pInfo.totalBank) + ' soal)</option>';
+        if (pInfo.options && pInfo.options.length >= 2) {
+          opts += '<option value="ACAK"' + (s.paket === "ACAK" ? ' selected' : '') + '>Acak Paket per Mhs</option>';
+        }
+        let adaDiOpt = (s.paket === "SEMUA" || s.paket === "ACAK");
+        (pInfo.options || []).forEach(function (o) {
+          const sel = (s.paket === o.kode) ? ' selected' : '';
+          if (sel) adaDiOpt = true;
+          opts += '<option value="' + esc(o.kode) + '"' + sel + '>Paket ' + esc(o.kode) + ' (' + esc(o.jumlah) + ' soal)</option>';
+        });
+        if (!adaDiOpt && s.paket) {
+          opts += '<option value="' + esc(s.paket) + '" selected>Paket ' + esc(s.paket) + ' (belum ada soal)</option>';
+        }
+
+        return '<tr data-sesi-row="' + esc(s.kelas) + '">' +
+          '<td><strong>Kelas ' + esc(s.kelas) + '</strong></td>' +
+          '<td class="small">' + esc(s.totalMhs) + ' mhs' +
+            '<div class="text-muted">' + esc(s.mengerjakan) + ' aktif, ' + esc(s.selesai) + ' selesai</div></td>' +
+          '<td class="text-nowrap">' + stBadge + toggleBtn + '</td>' +
+          '<td><select class="form-select form-select-sm sesi-paket" data-kelas="' + esc(s.kelas) + '">' + opts + '</select></td>' +
+          '<td>' +
+            '<div class="input-group input-group-sm">' +
+              '<input type="text" class="form-control sesi-pin" data-kelas="' + esc(s.kelas) + '" maxlength="20" placeholder="Tanpa PIN" value="' + esc(s.pin) + '">' +
+              '<button class="btn btn-outline-secondary" type="button" data-sesi-act="acak-pin" data-kelas="' + esc(s.kelas) + '" title="Buat PIN acak 6 karakter">Acak</button>' +
+              '<button class="btn btn-outline-secondary" type="button" data-sesi-act="hapus-pin" data-kelas="' + esc(s.kelas) + '" title="Kosongkan PIN">&times;</button>' +
+            '</div>' +
+          '</td>' +
+          '<td class="text-nowrap">' +
+            '<button class="btn btn-sm btn-primary" data-sesi-act="simpan" data-kelas="' + esc(s.kelas) + '">Simpan</button>' +
+          '</td>' +
+        '</tr>';
+      }).join("");
+    }
+
+    function saveSesiRow(kelas, overrideStatus) {
+      const row = document.querySelector('#admin-sesi-body tr[data-sesi-row="' + kelas.replace(/"/g, '\\"') + '"]');
+      if (!row) return;
+      const sesiObj = adminSesiList.filter(function (x) { return x.kelas === kelas; })[0];
+      const status = overrideStatus || (sesiObj && sesiObj.aktif ? "YA" : "TIDAK");
+      const paket = row.querySelector(".sesi-paket").value;
+      const pin = row.querySelector(".sesi-pin").value.trim().toUpperCase();
+      row.querySelector(".sesi-pin").value = pin;
+
+      const btnSave = row.querySelector('button[data-sesi-act="simpan"]');
+      if (btnSave) { btnSave.disabled = true; btnSave.innerText = "..."; }
+
+      callAdmin("adminUpdateSesi", [kelas, status, paket, pin], function (res) {
+        if (btnSave) { btnSave.disabled = false; btnSave.innerText = "Simpan"; }
+        if (!res.success) {
+          showCustomAlert(res.message);
+          return;
+        }
+        if (sesiObj) {
+          sesiObj.aktif = res.sesi.aktif;
+          sesiObj.paket = res.sesi.paket;
+          sesiObj.pin = res.sesi.pin;
+        }
+        $("admin-quiz-status").innerText = res.statusGlobal === "YA" ? "DIBUKA" : "DITUTUP";
+        renderAdminSesiPanel();
+        showToast("Sesi Diperbarui", res.message + (res.sesi.pin ? " (PIN: " + res.sesi.pin + ")" : " (Tanpa PIN)"), "success", 3500);
+      }, function () {
+        if (btnSave) { btnSave.disabled = false; btnSave.innerText = "Simpan"; }
+      });
+    }
+
+    $("admin-sesi-body").addEventListener("click", function (e) {
+      const btn = e.target.closest("button[data-sesi-act]");
+      if (!btn) return;
+      const act = btn.getAttribute("data-sesi-act");
+      const kelas = btn.getAttribute("data-kelas");
+      const row = btn.closest("tr");
+
+      if (act === "toggle") {
+        saveSesiRow(kelas, btn.getAttribute("data-next"));
+      } else if (act === "acak-pin") {
+        row.querySelector(".sesi-pin").value = generatePin();
+        saveSesiRow(kelas);
+      } else if (act === "hapus-pin") {
+        row.querySelector(".sesi-pin").value = "";
+        saveSesiRow(kelas);
+      } else if (act === "simpan") {
+        saveSesiRow(kelas);
+      }
+    });
+
+    $("admin-sesi-body").addEventListener("change", function (e) {
+      if (e.target.classList.contains("sesi-paket")) {
+        saveSesiRow(e.target.getAttribute("data-kelas"));
+      }
+    });
+
+    $("admin-sesi-body").addEventListener("keydown", function (e) {
+      if (e.key === "Enter" && e.target.classList.contains("sesi-pin")) {
+        saveSesiRow(e.target.getAttribute("data-kelas"));
+      }
+    });
+
+    function setSemuaSesi(status) {
+      const btn = status === "YA" ? $("btn-open-all") : $("btn-close-all");
+      const awal = btn.innerText;
+      btn.disabled = true;
+      btn.innerText = "Memproses...";
+      callAdmin("adminSetSemuaSesi", [status], function (res) {
+        btn.disabled = false;
+        btn.innerText = awal;
+        if (res.success) {
+          showToast("Status Ujian", res.message, "success", 3500);
+          loadAdminDashboard();
+        } else {
+          showCustomAlert(res.message);
+        }
+      }, function () {
+        btn.disabled = false;
+        btn.innerText = awal;
+      });
+    }
+
+    function renderAdminSummary() {
+      const hit = { total: adminData.length, selesai: 0, mengerjakan: 0, belum: 0, belumDinilai: 0, melanggar: 0 };
+      adminData.forEach(function (m) {
+        if (m.status === "Selesai") {
+          hit.selesai++;
+          if (m.total > 0 && m.dinilai < m.total) hit.belumDinilai++;
+        } else if (m.status === "Mengerjakan") {
+          hit.mengerjakan++;
+        } else {
+          hit.belum++;
+        }
+        if (m.pelanggaran > 0) hit.melanggar++;
+      });
+      const kartu = [
+        ["Total", hit.total, "dark"],
+        ["Selesai", hit.selesai, "success"],
+        ["Mengerjakan", hit.mengerjakan, "primary"],
+        ["Belum", hit.belum, "secondary"],
+        ["Belum Dinilai", hit.belumDinilai, "warning"],
+        ["Pelanggaran", hit.melanggar, "danger"]
+      ];
+      $("admin-summary").innerHTML = kartu.map(function (k) {
+        return '<div class="col-6 col-md"><div class="border rounded p-2 text-center bg-white"><div class="fs-4 fw-bold text-' + k[2] + '">' + k[1] + '</div><div class="small text-muted">' + k[0] + '</div></div></div>';
+      }).join("");
+    }
+
+    function renderAdmin(res) {
+      if (!res || !res.success) { showCustomAlert(res && res.message ? res.message : "Gagal memuat data."); return; }
+      adminData = res.mahasiswa;
+      adminSesiList = res.sesiList || [];
+      adminPaketInfo = res.paketInfo || { totalBank: 0, kodeList: [], options: [] };
+      adminLoadedAt = Date.now();
+
+      const aktifCount = adminSesiList.filter(function (s) { return s.aktif; }).length;
+      if (adminSesiList.length > 0) {
+        $("admin-quiz-status").innerText = aktifCount === 0
+          ? "SEMUA DITUTUP"
+          : (aktifCount === adminSesiList.length ? "SEMUA DIBUKA (" + aktifCount + " kelas)" : aktifCount + " DARI " + adminSesiList.length + " KELAS DIBUKA");
+      } else {
+        $("admin-quiz-status").innerText = res.statusKuis === "YA" ? "DIBUKA" : "DITUTUP";
+      }
+
+      const c = res.config;
+      const soalInfo = c.jumlahSoalCfg > 0 ? (c.jumlahSoalCfg + " soal/mhs (bank: " + c.bank + ")") : ("semua soal sesuai paket (total bank: " + c.bank + ")");
+      $("admin-config").innerText =
+        "Soal: " + soalInfo + " | Durasi: " + c.durasiMenit + " menit | Urutan acak: " + (c.acak ? "ya" : "tidak") +
+        " | Batas karakter: " + (c.batasKarakter || "tanpa batas") + " | Maks. pelanggaran: " + (c.maxPelanggaran || "nonaktif") +
+        " | Paste: " + (c.izinPaste ? "boleh" : "diblokir") + " | Nilai tampil: " + (c.tampilNilai ? "ya" : "tidak");
+
+      renderAdminSesiPanel();
+      populateKelasFilter();
+      renderAdminSummary();
+      renderAdminTable();
+      startAdminLiveTimers();
+    }
+
+    function getFilteredAdminData() {
+      const q = $("admin-filter").value.trim().toLowerCase();
+      const fKelas = $("admin-filter-kelas").value;
+      const fStatus = $("admin-filter-status").value;
+
+      return adminData.filter(function (m) {
+        if (fKelas && (m.kelas || "").trim() !== fKelas) return false;
+        if (fStatus === "BELUM_DINILAI") {
+          if (!(m.status === "Selesai" && m.total > 0 && m.dinilai < m.total)) return false;
+        } else if (fStatus === "MELANGGAR") {
+          if (!(m.pelanggaran > 0)) return false;
+        } else if (fStatus) {
+          if (m.status !== fStatus) return false;
+        }
+        if (q && (m.nim + " " + m.nama + " " + (m.kelas || "")).toLowerCase().indexOf(q) === -1) return false;
+        return true;
+      });
+    }
+
+    function getLiveSisaDetik(m) {
+      if (typeof m.sisaDetik !== "number") return null;
+      const elapsed = Math.floor((Date.now() - adminLoadedAt) / 1000);
+      return m.sisaDetik - elapsed;
+    }
+
+    function renderAdminTable() {
+      const filtered = getFilteredAdminData();
+      $("admin-count-info").innerText = "Menampilkan " + filtered.length + " dari " + adminData.length + " mahasiswa";
+      const body = $("admin-table-body");
+
+      const rows = filtered.map(function (m) {
+        let badge = "bg-secondary", extra = "";
+        const liveSisa = (m.status === "Mengerjakan") ? getLiveSisaDetik(m) : null;
+
+        if (m.status === "Selesai") {
+          badge = "bg-success";
+        } else if (m.status === "Mengerjakan") {
+          badge = "bg-primary";
+          if (liveSisa !== null) {
+            const habis = liveSisa <= 0;
+            extra = '<div class="small tabular-nums admin-live-timer ' + (habis ? 'text-danger fw-bold' : 'text-muted') + '" data-nim="' + esc(m.nim) + '">' +
+              (habis ? "waktu habis" : "sisa " + fmtWaktu(liveSisa)) + '</div>';
+          }
+        }
+        const nilaiTxt = (m.status !== "Selesai" || m.nilai === "" || m.nilai === null || m.nilai === undefined) ? "-" : m.nilai;
+        const dinilaiTxt = m.total > 0 ? (m.dinilai + "/" + m.total) : "-";
+        const dinilaiCls = (m.total > 0 && m.dinilai < m.total) ? "text-warning fw-bold" : "";
+        const tambahan = m.tambahan > 0 ? ' <span class="badge bg-info text-dark" title="Tambahan waktu">+' + esc(m.tambahan) + 'm</span>' : "";
+        const paksaCls = (liveSisa !== null && liveSisa <= 0) ? "btn-warning" : "btn-outline-warning";
+
+        return '<tr>' +
+          '<td>' + esc(m.nim) + '</td>' +
+          '<td>' + esc(m.nama) + '</td>' +
+          '<td>' + esc(m.kelas || "-") + '</td>' +
+          '<td><span class="badge ' + badge + '">' + esc(m.status) + '</span>' + tambahan + extra +
+            (m.alasan ? '<div class="small text-muted">' + esc(m.alasan) + '</div>' : '') + '</td>' +
+          '<td>' + (m.pelanggaran > 0 ? '<span class="badge bg-danger">' + esc(m.pelanggaran) + '</span>' : '0') + '</td>' +
+          '<td class="' + dinilaiCls + '">' + esc(dinilaiTxt) + '</td>' +
+          '<td><strong>' + esc(nilaiTxt) + '</strong></td>' +
+          '<td class="text-nowrap">' +
+            (m.total > 0 ? '<button class="btn btn-sm btn-primary me-1" data-act="nilai" data-nim="' + esc(m.nim) + '">Nilai</button>' : '') +
+            (m.status === "Mengerjakan" ? '<button class="btn btn-sm ' + paksaCls + ' me-1" data-act="paksa" data-nim="' + esc(m.nim) + '" title="Tarik draft terakhir & selesaikan ujian">Paksa Selesai</button>' : '') +
+            (m.status === "Mengerjakan" || m.status === "Selesai" ? '<button class="btn btn-sm btn-outline-secondary me-1" data-act="waktu" data-nim="' + esc(m.nim) + '">+ Waktu</button>' : '') +
+            (m.status !== "Belum" ? '<button class="btn btn-sm btn-outline-danger" data-act="reset" data-nim="' + esc(m.nim) + '">Reset</button>' : '') +
+          '</td></tr>';
+      });
+      body.innerHTML = rows.length ? rows.join("") : '<tr><td colspan="8" class="text-center text-muted py-3">Tidak ada data yang cocok dengan filter.</td></tr>';
+    }
+
+    function startAdminLiveTimers() {
+      clearInterval(adminTickInterval);
+      adminTickInterval = setInterval(function () {
+        const els = document.querySelectorAll(".admin-live-timer");
+        if (!els.length) return;
+        const map = {};
+        adminData.forEach(function (m) { map[m.nim] = m; });
+        els.forEach(function (el) {
+          const m = map[el.getAttribute("data-nim")];
+          if (!m || m.status !== "Mengerjakan") return;
+          const sisa = getLiveSisaDetik(m);
+          if (sisa === null) return;
+          if (sisa <= 0) {
+            el.innerText = "waktu habis";
+            el.className = "small tabular-nums admin-live-timer text-danger fw-bold";
+          } else {
+            el.innerText = "sisa " + fmtWaktu(sisa);
+            el.className = "small tabular-nums admin-live-timer text-muted";
+          }
+        });
+      }, 1000);
+    }
+
+    $("admin-filter").addEventListener("input", renderAdminTable);
+    $("admin-filter-kelas").addEventListener("change", renderAdminTable);
+    $("admin-filter-status").addEventListener("change", renderAdminTable);
+
+    $("admin-table-body").addEventListener("click", function (e) {
+      const btn = e.target.closest("button[data-act]");
+      if (!btn) return;
+      const nim = btn.getAttribute("data-nim");
+      const mhs = adminData.filter(function (m) { return m.nim === nim; })[0];
+      const nama = mhs ? mhs.nama : nim;
+      const act = btn.getAttribute("data-act");
+
+      if (act === "nilai") {
+        openGrading(nim);
+      } else if (act === "paksa") {
+        showDialog({
+          title: "Paksa Selesai - " + nama,
+          message: "Ujian mahasiswa ini akan dihentikan sekarang, dan draft jawaban terakhir di server akan dipindahkan ke sheet Jawaban sebagai kiriman final.\n\nLanjutkan?",
+          okText: "Ya, Paksa Selesai",
+          okClass: "btn-warning",
+          onOk: function () {
+            callAdmin("adminPaksaSelesai", [nim], function (r) { showCustomAlert(r.message, loadAdminDashboard); });
+          }
+        });
+      } else if (act === "waktu") {
+        showDialog({
+          title: "Tambah Waktu - " + nama,
+          message: "Masukkan jumlah menit tambahan.\nJika mahasiswa sudah berstatus Selesai, ujian dibuka kembali dan jawaban sebelumnya dipulihkan agar dapat dilanjutkan.",
+          input: { value: "10", placeholder: "Menit" },
+          okText: "Tambah Waktu",
+          onOk: function (v) {
+            callAdmin("adminTambahWaktu", [nim, v], function (r) { showCustomAlert(r.message, loadAdminDashboard); });
+          }
+        });
+      } else if (act === "reset") {
+        showDialog({
+          title: "Reset Ujian - " + nama,
+          message: "Semua jawaban, draft, waktu mulai, pelanggaran, dan nilai mahasiswa ini akan DIHAPUS sehingga ia dapat mengulang dari awal.\nTindakan ini tidak dapat dibatalkan.",
+          okText: "Ya, Reset",
+          okClass: "btn-danger",
+          onOk: function () {
+            callAdmin("adminReset", [nim], function (r) { showCustomAlert(r.message, loadAdminDashboard); });
+          }
+        });
+      }
+    });
+
+    function hitungNilai() {
+      const btn = $("btn-hitung");
+      const awal = btn.innerText;
+      btn.innerText = "Memproses...";
+      btn.disabled = true;
+      callAdmin("adminHitungNilai", [], function (res) {
+        btn.innerText = awal;
+        btn.disabled = false;
+        showCustomAlert(res.message, loadAdminDashboard);
+      }, function () {
+        btn.innerText = awal;
+        btn.disabled = false;
+      });
+    }
+
+    // ---- Penilaian jawaban (Fast Grading: Simpan & Lanjut + Estimasi Nilai Live) ----
+    let gradingNim = null;
+    let gradingQueue = [];
+    let gradingPos = -1;
+
+    function buildGradingQueue(startNim) {
+      const filtered = getFilteredAdminData().filter(function (m) { return m.total > 0; });
+      if (filtered.some(function (m) { return m.nim === startNim; })) return filtered;
+      return adminData.filter(function (m) { return m.total > 0; });
+    }
+
+    function openGrading(nim, keepQueue) {
+      if (!keepQueue) {
+        gradingQueue = buildGradingQueue(nim);
+      }
+      gradingPos = gradingQueue.findIndex(function (m) { return m.nim === nim; });
+      const mhs = gradingPos >= 0 ? gradingQueue[gradingPos] : adminData.filter(function (m) { return m.nim === nim; })[0];
+      const nama = mhs ? mhs.nama : nim;
+      const kelas = mhs && mhs.kelas ? " | Kelas " + mhs.kelas : "";
+
+      gradingNim = nim;
+      const posTxt = gradingPos >= 0 ? " (" + (gradingPos + 1) + "/" + gradingQueue.length + ")" : "";
+      $("gradingTitle").innerText = "Penilaian" + posTxt + " - " + nama;
+      $("gradingSub").innerText = "NIM: " + nim + kelas;
+      $("gradingError").innerText = "";
+      $("gradingStatus").innerText = "";
+      $("gradingPreview").classList.add("d-none");
+      $("gradingBody").innerHTML = '<div class="text-center py-5"><span class="spinner-border"></span><div class="small text-muted mt-2">Memuat jawaban...</div></div>';
+
+      const hasNext = (gradingPos >= 0 && gradingPos < gradingQueue.length - 1);
+      const btnNext = $("gradingSaveNext");
+      if (hasNext) {
+        const nextMhs = gradingQueue[gradingPos + 1];
+        btnNext.classList.remove("d-none");
+        btnNext.title = "Berikutnya: " + nextMhs.nama;
+      } else {
+        btnNext.classList.add("d-none");
+      }
+
+      bootstrap.Modal.getOrCreateInstance($("gradingModal")).show();
+
+      callAdmin("adminGetJawaban", [nim], function (res) {
+        if (gradingNim !== nim) return;
+        if (!res.success) {
+          $("gradingBody").innerHTML = '<div class="alert alert-warning">' + esc(res.message) + '</div>';
+          return;
+        }
+        $("gradingBody").innerHTML = res.jawaban.map(function (j) {
+          const pktBadge = (j.paket && j.paket !== "SEMUA") ? ' <span class="badge bg-info text-dark">Paket ' + esc(j.paket) + '</span>' : '';
+          return '<div class="card mb-3 border"><div class="card-header d-flex justify-content-between bg-white"><div><strong>Soal ' + esc(j.no) + '</strong>' + pktBadge + '</div><span class="badge bg-secondary">Bobot ' + esc(j.bobot) + '</span></div>' +
+            '<div class="card-body">' +
+            '<p class="fw-semibold pre-wrap">' + esc(j.soal) + '</p>' +
+            (j.rubrik ? '<div class="alert alert-info py-2 small pre-wrap"><strong>Rubrik / kunci:</strong> ' + esc(j.rubrik) + '</div>' : '') +
+            '<div class="answer-view p-2 border rounded bg-light mb-1">' + (j.jawaban.trim() ? esc(j.jawaban) : '<em class="text-muted">(Tidak dijawab)</em>') + '</div>' +
+            '<div class="text-muted small mb-2">' + esc(j.kata) + ' kata</div>' +
+            '<div class="row g-2">' +
+              '<div class="col-md-3"><label class="form-label small mb-0">Skor (0 - ' + esc(j.bobot) + ')</label>' +
+                '<input type="number" class="form-control skor-input" data-no="' + esc(j.no) + '" data-max="' + esc(j.bobot) + '" min="0" max="' + esc(j.bobot) + '" step="0.25" value="' + esc(j.skor) + '"></div>' +
+              '<div class="col-md-9"><label class="form-label small mb-0">Catatan untuk mahasiswa/dosen (opsional)</label>' +
+                '<input type="text" class="form-control catatan-input" data-no="' + esc(j.no) + '" value="' + esc(j.catatan) + '"></div>' +
+            '</div></div></div>';
+        }).join("");
+        $("gradingBody").scrollTop = 0;
+        updateGradingPreview();
+      });
+    }
+
+    function updateGradingPreview() {
+      const inputs = document.querySelectorAll("#gradingBody .skor-input");
+      if (!inputs.length) { $("gradingPreview").classList.add("d-none"); return; }
+      let totalBobot = 0, totalSkor = 0, terisi = 0;
+      inputs.forEach(function (inp) {
+        const max = parseFloat(inp.getAttribute("data-max")) || 0;
+        totalBobot += max;
+        const v = inp.value.trim();
+        if (v !== "") {
+          const n = parseFloat(v);
+          if (!isNaN(n) && n >= 0 && n <= max) {
+            terisi++;
+            totalSkor += n;
+          }
+        }
+      });
+      const badge = $("gradingPreview");
+      badge.classList.remove("d-none");
+      if (totalBobot > 0) {
+        const est = Math.round((totalSkor / totalBobot) * 10000) / 100;
+        badge.innerText = "Estimasi Nilai: " + est + " (" + terisi + "/" + inputs.length + " soal)";
+        badge.className = "badge fs-6 " + (terisi === inputs.length ? "bg-success" : "bg-secondary");
+      }
+    }
+
+    $("gradingBody").addEventListener("input", function (e) {
+      if (e.target.classList.contains("skor-input")) updateGradingPreview();
+    });
+
+    function saveGrading(goNext) {
+      const daftar = [];
+      let galat = "";
+      document.querySelectorAll("#gradingBody .skor-input").forEach(function (inp) {
+        const no = inp.getAttribute("data-no");
+        const max = parseFloat(inp.getAttribute("data-max"));
+        const v = inp.value.trim();
+        if (v !== "") {
+          const n = parseFloat(v);
+          if (isNaN(n) || n < 0 || n > max) galat += "Soal " + no + ": skor harus 0 - " + max + "\n";
+        }
+        const cat = document.querySelector('#gradingBody .catatan-input[data-no="' + no.replace(/"/g, '\\"') + '"]');
+        daftar.push({ no: no, skor: v, catatan: cat ? cat.value : "" });
+      });
+      if (galat) { $("gradingError").innerText = galat; return; }
+      $("gradingError").innerText = "";
+      $("gradingStatus").innerText = "";
+
+      const btnSave = $("gradingSave");
+      const btnNext = $("gradingSaveNext");
+      btnSave.disabled = true;
+      btnNext.disabled = true;
+      if (goNext) btnNext.innerText = "Menyimpan..."; else btnSave.innerText = "Menyimpan...";
+
+      const savedNim = gradingNim;
+      callAdmin("adminSimpanSkor", [savedNim, daftar], function (res) {
+        btnSave.disabled = false; btnSave.innerText = "Simpan & Tutup";
+        btnNext.disabled = false; btnNext.innerText = "Simpan & Lanjut →";
+
+        if (!res.success) {
+          $("gradingError").innerText = res.message;
+          return;
+        }
+
+        // Perbarui state lokal adminData secara langsung tanpa perlu reload penuh ke server
+        const target = adminData.filter(function (m) { return m.nim === savedNim; })[0];
+        if (target) {
+          target.nilai = res.nilaiAkhir;
+          target.dinilai = res.dinilai;
+          target.total = res.total;
+        }
+        renderAdminSummary();
+        renderAdminTable();
+
+        if (goNext && gradingPos >= 0 && gradingPos < gradingQueue.length - 1) {
+          const nextNim = gradingQueue[gradingPos + 1].nim;
+          openGrading(nextNim, true);
+          $("gradingStatus").innerText = "✓ Nilai sebelumnya tersimpan";
+        } else {
+          const el = $("gradingModal");
+          const h = function () { el.removeEventListener('hidden.bs.modal', h); showCustomAlert(res.message); };
+          el.addEventListener('hidden.bs.modal', h);
+          bootstrap.Modal.getOrCreateInstance(el).hide();
+        }
+      }, function () {
+        btnSave.disabled = false; btnSave.innerText = "Simpan & Tutup";
+        btnNext.disabled = false; btnNext.innerText = "Simpan & Lanjut →";
+      });
+    }
+
+    $("gradingSave").addEventListener("click", function () { saveGrading(false); });
+    $("gradingSaveNext").addEventListener("click", function () { saveGrading(true); });
+
+    // ---- Laporan ----
+    function buatLaporan() {
+      const btn = $("btn-report");
+      const awal = btn.innerText;
+      btn.innerText = "Memproses...";
+      btn.disabled = true;
+      callAdmin("generateEvaluasiReport", [], function (res) {
+        btn.innerText = awal;
+        btn.disabled = false;
+        showCustomAlert(res.message);
+        if (res.success) $("btn-export").classList.remove("d-none");
+        loadAdminDashboard();
+      }, function () {
+        btn.innerText = awal;
+        btn.disabled = false;
+      });
+    }
+
+    function unduhLaporan() {
+      const btn = $("btn-export");
+      const awal = btn.innerText;
+      btn.innerText = "Menyiapkan Dokumen...";
+      btn.disabled = true;
+      callAdmin("exportReportFiles", [], function (res) {
+        btn.innerText = awal;
+        btn.disabled = false;
+        if (res.success) {
+          const area = $("download-links");
+          const folderBtn = res.folderUrl
+            ? '<a href="' + esc(res.folderUrl) + '" class="btn btn-outline-secondary btn-sm mt-2" target="_blank">Buka Folder Drive (' + esc(res.folderName) + ')</a>'
+            : '';
+          const warnHtml = res.driveWarning
+            ? '<div class="small text-danger mt-2">' + esc(res.driveWarning) + '</div>'
+            : '';
+          area.innerHTML =
+            '<strong>Dokumen Laporan' + (res.angkatan ? ' ' + esc(res.angkatan) : '') + ' Siap Diunduh:</strong><br>' +
+            '<a href="' + esc(res.pdfUrl) + '" class="btn btn-danger btn-sm mt-2 me-2" target="_blank">Unduh PDF</a>' +
+            '<a href="' + esc(res.docxUrl) + '" class="btn btn-primary btn-sm mt-2 me-2" target="_blank">Unduh DOCX</a>' +
+            folderBtn + warnHtml;
+          area.classList.remove("d-none");
+        } else {
+          showCustomAlert(res.message);
+        }
+      }, function () {
+        btn.innerText = awal;
+        btn.disabled = false;
+      });
+    }
+  </script>
+</body>
+</html>
