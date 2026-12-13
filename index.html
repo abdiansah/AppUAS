@@ -209,12 +209,20 @@
     }
 
     /* Notifikasi inline (tanpa position: fixed agar tidak bentrok dengan keyboard / iframe GAS) */
-    .inline-banner {
-      border-radius: 10px;
-      padding: 0.65rem 0.9rem;
-      font-size: 0.86rem;
-      margin-bottom: 0.75rem;
-    }
+    /* Banner notifikasi melayang di atas layar (aman di GitHub Pages, selalu terlihat saat scroll) */
+ #appBanner.inline-banner {
+   position: fixed;
+   top: 12px;
+   left: 12px;
+   right: 12px;
+   max-width: 480px;
+   margin: 0 auto;
+   z-index: 1080;
+   border-radius: 12px;
+   padding: 0.75rem 1rem;
+   font-size: 0.86rem;
+   box-shadow: 0 8px 24px rgba(15, 23, 42, 0.18);
+ }
     .timer-mini {
       font-size: 0.8rem;
       font-weight: 700;
